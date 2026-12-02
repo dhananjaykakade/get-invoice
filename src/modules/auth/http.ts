@@ -7,7 +7,6 @@ import { createAuthClient, getAuthConfig, isSessionCookie } from "./supabase";
 import { parseCode, parseEmail, resendDelaySeconds } from "./validation";
 
 type Operation = "code" | "verify" | "sign-out";
-const maxBodyBytes = 2_048;
 
 const errorStatuses = {
   AUTH_ROUTE_NOT_FOUND: 404,
@@ -20,13 +19,13 @@ const errorStatuses = {
   AUTH_UNAVAILABLE: 503,
 } as const;
 
-class AuthRequestError extends Error {
+export class AuthRequestError extends Error {
   constructor(readonly code: keyof typeof errorStatuses) {
     super(code);
   }
 }
 
-async function readBody(request: NextRequest): Promise<Record<string, unknown>> {
+export async function readBody(request: NextRequest, maxBodyBytes = 2_048): Promise<Record<string, unknown>> {
   const type = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (type !== "application/json") throw new AuthRequestError("UNSUPPORTED_MEDIA_TYPE");
   if (Number(request.headers.get("content-length")) > maxBodyBytes) {

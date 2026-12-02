@@ -27,7 +27,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | DB-01 | Version foundational identity schema | P0 | COMPLETED | INF-01 | Auth schema replays using the pinned local stack and checks unique identities and restricted access. |
-| DB-02 | Add agencies and tenant memberships | P0 | NOT STARTED | DB-01 | Tenant constraints and policies reject cross-agency reads and writes. |
+| DB-02 | Add agencies and tenant memberships | P0 | COMPLETED | DB-01 | Designer memberships and real restricted-role policies reject cross-agency reads and writes. |
 
 ## Authentication
 
@@ -50,27 +50,29 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | WEB-03 | Deliver the signed-in invoice review workspace UI | P1 | COMPLETED | WEB-01, AUTH-02 | Clearly labeled sample queue, comparison sheet and command search work on desktop and mobile. |
 | WEB-04 | Refine sign-in and the review queue with shared Radix controls | P1 | COMPLETED | WEB-03, AUTH-04 | Desktop and mobile screenshots verify hierarchy, visible focus and legibility. Existing authentication and workspace interactions pass Playwright. |
 | WEB-05 | Apply the installed design guide to invoice triage | P1 | COMPLETED | WEB-04 | Show the lead finding next to each status and open the first blocker from the queue. |
+| WEB-06 | Build the invoice designer | P1 | COMPLETED | WEB-05, DRAFT-12 | Responsive editor, compiled preview, expected and actual values, and draft history reuse the workspace design system. |
 
 ## Core functionality
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | AGENCY-03 | Agency management and tenant policies | P0 | NOT STARTED | AUTH-02, DB-02 | Owners manage agency settings and unauthorized members are denied. |
-| CLIENT-04 | FEATURE-004 client management | P0 | NOT STARTED | AGENCY-03 | Agency can create, edit and list only its clients. |
-| RULE-05 | FEATURE-005 client requirements | P0 | NOT STARTED | CLIENT-04 | Version PO, field and attachment rules by client. |
+| CLIENT-04 | Client management | P0 | NOT STARTED | AGENCY-03 | Agency can create, edit and list only its clients. |
+| RULE-05 | Client directory requirements | P0 | NOT STARTED | CLIENT-04 | Link versioned PO, field and attachment rules to stable client identities. Designer rules currently use the client name. |
 | INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
 | TIME-07 | Import approved timesheet CSVs | P0 | NOT STARTED | CLIENT-04 | Validate rows, flag ambiguous mappings and deduplicate retries. |
 | REC-08 | Reconcile invoice lines and time | P0 | NOT STARTED | INV-06, TIME-07 | Explain mismatched hours, rates and amounts using exact units. |
 | CHECK-09 | Evaluate client submission readiness | P0 | NOT STARTED | RULE-05, REC-08 | Expose PO and document failures, warnings, resolution and run history. |
 | PACK-10 | Generate submission packets | P1 | NOT STARTED | CHECK-09 | Scoped export includes original evidence, summary and revision manifest. |
 | OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
+| DRAFT-12 | Compile and preserve LaTeX invoice drafts | P1 | COMPLETED | DB-02, API-01 | Tenant-scoped templates, draft policy checks, isolated rendering, immutable versions and private PDF, TeX and ZIP downloads. |
 
 ## Automated testing
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | TEST-01 | Establish foundation checks | P0 | COMPLETED | INIT-01 | Tracker integrity and live health contract pass, including negative cases. |
-| TEST-02 | Exercise tenant access against real PostgreSQL | P0 | NOT STARTED | DB-02 | Two-tenant tests cover list, get, insert, update, delete and foreign references. |
+| TEST-02 | Exercise designer tenant access against real PostgreSQL | P0 | COMPLETED | DB-02 | Restricted-role SQL tests and authenticated requests cover cross-agency reads, writes and foreign references, plus draft immutability. |
 
 ## UI testing
 
@@ -79,6 +81,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | UI-01 | Run Playwright at first product screen | P0 | COMPLETED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
 | UI-03 | Verify workspace search, status filters and review dialogs | P1 | COMPLETED | WEB-03, UI-01 | Playwright covers keyboard and touch interactions and records synthetic screenshots. |
 | UI-05 | Verify the updated invoice queue and comparison sheet | P1 | COMPLETED | WEB-05, UI-03 | Playwright captures desktop and mobile queue and detail views and verifies the narrow layout and unavailable-link recovery. |
+| UI-06 | Verify the invoice designer and generated files | P1 | COMPLETED | WEB-06, UI-05 | Playwright captures desktop and mobile screens and checks render recovery, pagination, totals, history and downloads against generated documents. |
 
 ## Security
 

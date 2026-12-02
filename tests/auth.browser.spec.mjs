@@ -204,6 +204,7 @@ test("the sample review workspace supports search, filters, and accessible dialo
     await expect(palette.getByRole("status")).toContainText("No pages or sample invoices");
     await search.fill("invoice");
     await search.press("ArrowDown");
+    await search.press("ArrowDown");
     await expect(palette.getByRole("option", { selected: true })).toContainText("INV-1048");
     await page.screenshot({ path: testInfo.outputPath("command-palette.png"), scale: "css", animations: "disabled" });
     await search.press("Enter");

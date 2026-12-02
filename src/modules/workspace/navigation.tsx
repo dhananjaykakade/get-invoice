@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, TextField } from "@radix-ui/themes";
-import { MagnifyingGlassIcon, ReaderIcon, PersonIcon } from "@radix-ui/react-icons";
+import { FileTextIcon, MagnifyingGlassIcon, ReaderIcon, PersonIcon } from "@radix-ui/react-icons";
 import { Brand } from "../auth/brand";
 import { matchesQuery, sampleInvoices } from "./sample-invoices";
 
 const pages = [
   { label: "Invoice reviews", href: "/workspace", Icon: ReaderIcon },
   { label: "Account", href: "/workspace/account", Icon: PersonIcon },
+  { label: "Invoice designer", href: "/workspace/invoice-designer", Icon: FileTextIcon },
 ] as const;
 
 const commands = [

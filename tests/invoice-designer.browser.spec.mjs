@@ -1,0 +1,221 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { unzipSync, strFromU8 } from "fflate";
+import pg from "pg";
+import { getLocalSupabase } from "../scripts/local-supabase.mjs";
+import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
+
+const stack = getLocalSupabase();
+const admin = createClient(stack.API_URL, stack.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+
+async function signIn(request, origin) {
+  const email = `designer-${randomUUID().slice(0, 12)}@example.com`;
+  const account = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  if (account.error || !account.data.user) throw new Error("Could not create local designer test user.");
+  const { user, properties } = account.data;
+  expect((await request.post("/api/auth/verify", { headers: { Origin: origin }, data: { email, code: properties.email_otp } })).status()).toBe(200);
+  return user.id;
+}
+
+async function cleanup(userId) {
+  const db = new pg.Client({ connectionString: stack.DB_URL });
+  await db.connect();
+  try {
+    await db.query("BEGIN");
+    for (const table of ["events", "versions", "invoices", "templates", "client_rules", "memberships"]) {
+      await db.query(`DELETE FROM invoice_workbench.${table} WHERE agency_id IN (SELECT id FROM invoice_workbench.agencies WHERE owner_id = $1)`, [userId]);
+    }
+    await db.query("DELETE FROM invoice_workbench.agencies WHERE owner_id = $1", [userId]);
+    await db.query("COMMIT");
+  } finally { await db.end(); }
+  await admin.auth.admin.deleteUser(userId);
+}
+
+async function readJson(response, expected) {
+  const body = await response.json();
+  expect(response.status(), body.error?.code).toBe(expected);
+  return body;
+}
+
+function inspectPdf(bytes, path) {
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  writeFileSync(path, bytes);
+  const info = execFileSync("pdfinfo", [path], { encoding: "utf8", windowsHide: true });
+  const contents = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", path, "-"], { encoding: "utf8", windowsHide: true });
+  return { pages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1]), contents };
+}
+
+test("the editor renders, validates and downloads an agency draft", async ({ page, baseURL, isMobile }, testInfo) => {
+  test.setTimeout(115_000);
+  const userId = await signIn(page.request, baseURL);
+  try {
+    await page.goto("/workspace/invoice-designer");
+    await expect(page.getByRole("heading", { name: "Set up your agency" })).toBeVisible();
+    await page.getByLabel("Agency name").fill("Northline Advisory");
+    await page.getByRole("button", { name: "Create agency" }).click();
+    await expect(page.getByText("Saved drafts and downloads will appear here.")).toBeVisible();
+    await expect(page.getByText("Add an invoice number, company, client and line item to preview the PDF.")).toBeVisible();
+    await page.route(/\/api\/invoices\/preview\?agency=/, (route) => route.fulfill({ status: 503, json: { error: { code: "RENDER_UNAVAILABLE" } } }), { times: 1 });
+
+    const company = page.getByLabel("Company name", { exact: true });
+    const save = page.getByRole("button", { name: "Save draft and generate PDF" });
+    await company.fill(exampleInvoice.company.name);
+    await save.click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Complete the required invoice fields");
+    await expect(company).toHaveValue(exampleInvoice.company.name);
+    await page.getByLabel("Invoice number").fill(exampleInvoice.number);
+    await page.getByLabel("Business address").fill(exampleInvoice.company.address);
+    await page.getByLabel("Company email").fill(exampleInvoice.company.email);
+    await page.getByLabel("Client name", { exact: true }).fill(exampleInvoice.client.name);
+    await page.getByLabel("Billing address").fill(exampleInvoice.client.address);
+    await page.locator('input[type="date"]').first().fill(exampleInvoice.invoiceDate);
+    await page.locator('input[type="date"]').last().fill(exampleInvoice.dueDate);
+    await page.getByLabel("Billing period").fill(exampleInvoice.period);
+    await page.getByLabel("Payment terms").fill(exampleInvoice.terms);
+    await page.getByLabel("Description", { exact: true }).fill(exampleInvoice.lines[0].description);
+    await page.getByLabel("Quantity", { exact: true }).fill(exampleInvoice.lines[0].quantity);
+    await page.getByLabel("Unit", { exact: true }).fill("hours");
+    await page.getByLabel("Unit price").fill("150.00");
+    await page.getByLabel("Discount %").fill("5");
+    await page.getByLabel("Tax %").fill("8.25");
+    await page.getByLabel("Additional charges").fill("25.00");
+    await page.getByLabel("Amount paid").fill("100.00");
+    const preview = page.getByRole("region", { name: "Invoice preview" });
+    await expect(preview.getByRole("alert")).toContainText("LaTeX renderer is unavailable");
+    await expect(company).toHaveValue(exampleInvoice.company.name);
+    await preview.getByRole("button", { name: "Retry preview" }).click();
+
+    await page.getByText("Client rules and evidence", { exact: true }).click();
+    await page.getByLabel("Purchase order required").check();
+    await page.getByLabel("Compare billed and approved hours").check();
+    await page.getByLabel("Required documents, one per line").fill("Signed statement of work");
+    await page.getByLabel("Approved hours from timesheet").fill("11.5");
+    await page.getByRole("button", { name: "Save client rules" }).click();
+    await expect(page.getByText("Client requirements saved.")).toBeVisible();
+    await expect(page.getByText("Showing the last valid preview.", { exact: false })).toHaveCount(0);
+    const rendered = page.getByRole("img", { name: "Rendered invoice, page 1 of 1" });
+    await expect(rendered).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole("region", { name: "Compliance review" }).getByText("Blocker", { exact: true })).toHaveCount(3, { timeout: 45_000 });
+    await expect(page.getByRole("region", { name: "Financial summary" })).toContainText("USD 1,853.20");
+    await page.getByLabel("Zoom").selectOption("125");
+    await expect(rendered).toHaveCSS("width", /.+px/);
+    await expect(rendered).toHaveAttribute("style", /125%/);
+    await page.getByLabel("Zoom").selectOption("100");
+
+    if (isMobile) {
+      await page.getByRole("link", { name: "Preview", exact: true }).tap();
+      await expect(page).toHaveURL(/#preview-title$/);
+      await page.screenshot({ path: testInfo.outputPath("invoice-designer-mobile-preview.png"), scale: "css" });
+    }
+    await page.locator(".designer-form").evaluate((form) => { form.scrollTop = 0; });
+    if (isMobile) await page.locator(".workspace-topbar").evaluate((bar) => bar.scrollIntoView({ block: "start" }));
+    else await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`invoice-designer-${testInfo.project.name}.png`), scale: "css" });
+
+    await save.click();
+    await expect(page.getByText("Draft version 1 saved.", { exact: false })).toBeVisible({ timeout: 45_000 });
+    const history = page.getByRole("region", { name: "Version history" });
+    const downloaded = page.waitForEvent("download");
+    await history.getByRole("link", { name: "PDF", exact: true }).click();
+    const download = await downloaded;
+    const path = testInfo.outputPath("invoice-editor-draft.pdf");
+    await download.saveAs(path);
+    const contents = execFileSync("pdftotext", ["-layout", path, "-"], { encoding: "utf8", windowsHide: true });
+    expect(contents).toContain("Draft");
+    expect(contents).toContain("1,853.20");
+    await company.fill("Unsaved edit");
+    page.once("dialog", (dialog) => dialog.accept());
+    await history.getByRole("button", { name: "Open in editor" }).click();
+    await expect(company).toHaveValue(exampleInvoice.company.name);
+  } finally { await cleanup(userId); }
+});
+
+test("LaTeX artifacts are immutable, private, multipage and idempotent", async ({ browser, page, baseURL, isMobile }, testInfo) => {
+  test.skip(isMobile, "Exercises the shared server endpoints once.");
+  test.setTimeout(145_000);
+  const actor = await signIn(page.request, baseURL);
+  const strangerContext = await browser.newContext({ baseURL });
+  const stranger = await signIn(strangerContext.request, baseURL);
+  const headers = { Origin: baseURL };
+  const createAgency = (request, name) => request.post("/api/invoices/agencies", { headers, data: { name } }).then((r) => readJson(r, 201));
+  try {
+    const { id } = await createAgency(page.request, "Northline Advisory QA");
+    const other = await createAgency(strangerContext.request, "Second agency QA");
+    const url = (operation, agency = id) => `/api/invoices/${operation}?agency=${agency}`;
+    const post = (operation, data) => page.request.post(url(operation), { headers, data });
+    const template = { name: "Ledger", settings: exampleInvoice.settings, company: exampleInvoice.company };
+    const saved = await readJson(await post("template", { action: "create", template }), 200);
+    const duplicate = await readJson(await post("template", { action: "duplicate", id: saved.id, name: "Ledger copy" }), 200);
+    await readJson(await post("template", { action: "rename", id: duplicate.id, name: "International" }), 200);
+    await readJson(await post("template", { action: "default", id: duplicate.id }), 200);
+    await readJson(await post("rule", { client: exampleInvoice.client.name, requirements: { poRequired: true, compareHours: true, documents: ["Signed order"] } }), 200);
+    const malformedImage = await readJson(await post("preview", { invoice: { ...exampleInvoice, assets: { logo: "aW52YWxpZA==" } } }), 422);
+    expect(malformedImage.error.code).toBe("INVALID_IMAGE");
+
+    const description = "Long description for reconciliation and billing. Design review, approved deliverables, agency handoff and documentation. ";
+    const invoice = {
+      ...exampleInvoice, currency: "KWD", settings: { ...template.settings, layout: "letterhead", font: "serif" },
+      company: { ...exampleInvoice.company, name: "Électricité 東京 & Partners International Design and Reconciliation Services Worldwide" },
+      client: { ...exampleInvoice.client, address: "International Client Address With Long Uninterrupted Name And Delivery Details\nProvidence" },
+      assets: { logo: tinyPng },
+      lines: Array.from({ length: 38 }, (_, index) => ({ ...exampleInvoice.lines[0], description: index ? `${index + 1}. ${description.repeat(2)}` : "Literal \\input{notes.tex} & 100% #1 $ _ and café" })),
+    };
+    const rejected = await readJson(await post("generate", { invoice: { ...invoice, dueDate: "2026-01-01" } }), 400);
+    expect(rejected.error.fields[0].path).toBe("invoice.dueDate");
+    const concurrent = await Promise.all([post("generate", { invoice }), post("generate", { invoice })]);
+    expect(concurrent.map((r) => r.status()).sort()).toEqual([200, 201]);
+    const [first, second] = await Promise.all(concurrent.map((r) => r.json()));
+    expect(first.id).toBe(second.id);
+    expect(first.version).toBe(1);
+    const artifact = (format, agency) => `${url(`version/${first.id}`, agency)}&format=${format}`;
+    const pdf = await page.request.get(artifact("pdf"));
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    const bytes = await pdf.body();
+    const { pages, contents } = inspectPdf(bytes, testInfo.outputPath("invoice-multipage-kwd.pdf"));
+    expect(pages).toBeGreaterThan(1);
+    expect(contents).toContain("KWD");
+    expect(contents).toContain("Électricité");
+    expect(contents.replace(/\s+/g, "")).toContain("東京");
+    expect(contents).toContain("\\input{notes.tex} & 100% #1");
+    expect(contents).toContain("$ _ and café");
+    expect(contents).toContain("38. Long description");
+    const tex = await (await page.request.get(artifact("tex"))).text();
+    expect(tex).toContain("\\textbackslash{}");
+    expect(tex).not.toContain("\\input{notes.tex}");
+    const bundle = unzipSync(await (await page.request.get(artifact("zip"))).body());
+    expect(Object.keys(bundle).sort()).toEqual(["README.txt", "invoice.tex", "logo.png"]);
+    expect(strFromU8(bundle["invoice.tex"])).toBe(tex);
+    expect(strFromU8(bundle["README.txt"])).toContain("Fonts and the TeX distribution are not bundled");
+    const snap = await readJson(await page.request.get(artifact("snapshot")), 200);
+    expect(JSON.stringify(snap)).toContain("PO_REQUIRED");
+    await readJson(await post("template", { action: "delete", id: duplicate.id }), 200);
+    expect((await (await page.request.get(artifact("pdf"))).body()).equals(bytes)).toBe(true);
+    expect((await strangerContext.request.get(url("catalog"))).status()).toBe(404);
+    expect((await strangerContext.request.get(artifact("pdf"))).status()).toBe(404);
+    expect((await strangerContext.request.get(artifact("pdf", other.id))).status()).toBe(404);
+    expect((await strangerContext.request.post(url("template", other.id), { headers, data: { action: "delete", id: saved.id } })).status()).toBe(404);
+    expect((await page.request.post(url("template"), { headers: { Origin: "https://example.com" }, data: { action: "delete", id: saved.id } })).status()).toBe(403);
+    const revision = await readJson(await post("generate", { invoice: { ...exampleInvoice, purchaseOrder: "PO-42", approvedHours: "12.5", evidence: ["Signed order"] } }), 201);
+    expect(revision.version).toBe(2);
+    const catalog = await readJson(await page.request.get(url("catalog")), 200);
+    expect(catalog.history.map(({ version }) => version)).toEqual([2, 1]);
+    await page.goto("/workspace/invoice-designer");
+    const original = page.getByRole("region", { name: "Version history" }).getByRole("listitem").filter({ hasText: "Version 1" });
+    page.once("dialog", (dialog) => dialog.accept());
+    await original.getByRole("button", { name: "Open in editor" }).click();
+    const preview = page.getByRole("region", { name: "Invoice preview" });
+    await expect(preview.getByRole("img", { name: `Rendered invoice, page 1 of ${pages}` })).toBeVisible({ timeout: 45_000 });
+    await preview.getByRole("button", { name: "Next" }).click();
+    await expect(preview.getByRole("img", { name: `Rendered invoice, page 2 of ${pages}` })).toBeVisible();
+    await preview.getByRole("button", { name: "Previous" }).click();
+    await expect(preview.getByRole("button", { name: "Previous" })).toBeDisabled();
+  } finally {
+    await strangerContext.close();
+    await cleanup(stranger);
+    await cleanup(actor);
+  }
+});

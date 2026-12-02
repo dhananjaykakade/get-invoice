@@ -1,0 +1,129 @@
+"use client";
+
+import { Button, TextArea, TextField } from "@radix-ui/themes";
+import { useId, type ReactNode } from "react";
+import { assetNames, currencies, emptyLine, maxLines, type Invoice } from "./domain";
+
+export function Field({ label, value, change, type = "text", numeric = false, multiline = false }: {
+  label: string; value: string; change: (value: string) => void; type?: "text" | "date" | "email"; numeric?: boolean; multiline?: boolean;
+}) {
+  const id = useId();
+  return <div className="designer-field">
+    <label htmlFor={id}>{label}</label>
+    {multiline ? <TextArea id={id} value={value} rows={3} onChange={(e) => change(e.target.value)} /> :
+      <TextField.Root id={id} value={value} type={type} inputMode={numeric ? "decimal" : undefined} onChange={(e) => change(e.target.value)} />}
+  </div>;
+}
+
+export function Section({ title, expanded, children }: { title: string; expanded?: boolean; children: ReactNode }) {
+  return <details className="designer-section" open={expanded}>
+    <summary>{title}</summary>
+    <div className="designer-fields">{children}</div>
+  </details>;
+}
+
+export function InvoiceFields({ invoice, update, fail, totals }: {
+  invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[];
+}) {
+  function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: { type?: "date"; multiline?: boolean; numeric?: boolean }) {
+    return <Field label={label} value={invoice[key]} change={(value) => update({ [key]: value })} {...options} />;
+  }
+
+  function patchLine(index: number, key: keyof Invoice["lines"][number], value: string) {
+    update({ lines: invoice.lines.map((line, position) => position === index ? { ...line, [key]: value } : line) });
+  }
+
+  async function upload(name: typeof assetNames[number], file: File | undefined) {
+    if (!file) return;
+    if (file.size > 240_000 || !["image/png", "image/jpeg"].includes(file.type)) {
+      fail("Choose a PNG or JPEG image under 240 KB.");
+      return;
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const signature = file.type === "image/png" ? [137, 80, 78, 71, 13, 10, 26, 10] : [255, 216, 255];
+    if (!signature.every((value, index) => bytes[index] === value)) {
+      fail("The file does not match its image type.");
+      return;
+    }
+    const chunks: string[] = [];
+    for (let i = 0; i < bytes.length; i += 4096) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 4096)));
+    const encoded = btoa(chunks.join(""));
+    update((current) => ({ assets: { ...current.assets, [name]: encoded } }));
+  }
+
+  return <>
+    <Section title="Invoice details" expanded>
+      <div className="designer-pair">
+        {field("number", "Invoice number")}
+        <label className="designer-field">Currency
+          <select value={invoice.currency} onChange={(e) => update({ currency: e.target.value as Invoice["currency"] })}>
+            {Object.keys(currencies).map((currency) => <option key={currency}>{currency}</option>)}
+          </select>
+        </label>
+        {field("invoiceDate", "Invoice date", { type: "date" })}
+        {field("dueDate", "Due date", { type: "date" })}
+        {field("period", "Billing period")}
+        {field("purchaseOrder", "Purchase order")}
+      </div>
+      {field("terms", "Payment terms")}
+    </Section>
+    <Section title="Company and client" expanded>
+      <Field label="Company name" value={invoice.company.name} change={(name) => update({ company: { ...invoice.company, name } })} />
+      <Field label="Business address" value={invoice.company.address} multiline change={(address) => update({ company: { ...invoice.company, address } })} />
+      <div className="designer-pair">
+        {([ ["email", "Company email"], ["phone", "Phone"], ["website", "Website"], ["taxId", "Company tax ID"] ] as const).map(([key, label]) =>
+          <Field key={key} label={label} value={invoice.company[key]} change={(value) => update({ company: { ...invoice.company, [key]: value } })} />)}
+      </div>
+      <Field label="Client name" value={invoice.client.name} change={(name) => update({ client: { ...invoice.client, name } })} />
+      <Field label="Billing address" value={invoice.client.address} multiline change={(address) => update({ client: { ...invoice.client, address } })} />
+      <div className="designer-pair">
+        <Field label="Client email" value={invoice.client.email} change={(email) => update({ client: { ...invoice.client, email } })} />
+        <Field label="Client tax ID" value={invoice.client.taxId} change={(taxId) => update({ client: { ...invoice.client, taxId } })} />
+      </div>
+    </Section>
+    <Section title="Line items and tax" expanded>
+      {invoice.lines.map((line, index) => <fieldset className="designer-line" key={index}>
+        <legend>Line {index + 1}</legend>
+        <Field label="Description" value={line.description} multiline change={(value) => patchLine(index, "description", value)} />
+        <div className="designer-pair">
+          {([ ["quantity", "Quantity"], ["unit", "Unit"], ["unitPrice", "Unit price"], ["discount", "Discount %"], ["tax", "Tax %"] ] as const).map(([key, label]) =>
+            <Field key={key} label={label} numeric={key !== "unit"} value={line[key]} change={(value) => patchLine(index, key, value)} />)}
+          <div className="designer-line-total"><span>Line total</span><strong>{totals?.[index] ? `${invoice.currency} ${totals[index]}` : "—"}</strong></div>
+        </div>
+        {invoice.lines.length > 1 && <Button type="button" variant="ghost" color="red" onClick={() => update({ lines: invoice.lines.filter((_, i) => i !== index) })}>Remove line {index + 1}</Button>}
+      </fieldset>)}
+      <Button type="button" variant="outline" disabled={invoice.lines.length >= maxLines} onClick={() => update({ lines: [...invoice.lines, emptyLine] })}>Add line item</Button>
+      <div className="designer-pair">
+        {field("charges", "Additional charges", { numeric: true })}
+        {field("paid", "Amount paid", { numeric: true })}
+      </div>
+    </Section>
+    <Section title="Branding and authorization">
+      <div className="designer-pair">
+        <label className="designer-field">Layout<select value={invoice.settings.layout} onChange={(e) => update({ settings: { ...invoice.settings, layout: e.target.value as Invoice["settings"]["layout"] } })}>
+          <option value="ledger">Ledger</option><option value="letterhead">Letterhead</option>
+        </select></label>
+        <label className="designer-field">Typography<select value={invoice.settings.font} onChange={(e) => update({ settings: { ...invoice.settings, font: e.target.value as Invoice["settings"]["font"] } })}>
+          <option value="sans">Noto Sans</option><option value="serif">Noto Serif</option>
+        </select></label>
+      </div>
+      <div className="designer-pair">
+        {([ ["primary", "Primary color"], ["secondary", "Secondary color"] ] as const).map(([key, label]) => <label key={key} className="designer-field">{label}
+          <input type="color" value={invoice.settings[key]} onChange={(e) => update({ settings: { ...invoice.settings, [key]: e.target.value } })} />
+        </label>)}
+      </div>
+      <p className="designer-muted">PNG or JPEG, up to 240 KB each.</p>
+      {([ ["logo", "Company logo"], ["signature", "Signature image"], ["stamp", "Company stamp"] ] as const).map(([key, label]) => <div key={key} className="designer-file">
+        <label className="designer-field">{label}<input type="file" accept="image/png,image/jpeg" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void upload(key, file).catch(() => fail("The image could not be read.")); }} /></label>
+        {invoice.assets[key] && <Button type="button" variant="outline" color="gray" onClick={() => update({ assets: { ...invoice.assets, [key]: undefined } })}>Remove {label.toLowerCase()}</Button>}
+      </div>)}
+      {field("signatory", "Authorized signatory")}
+    </Section>
+    <Section title="Payment and footer">
+      {field("payment", "Payment instructions", { multiline: true })}
+      {field("bank", "Bank account information", { multiline: true })}
+      {field("footer", "Footer notes", { multiline: true })}
+      {field("conditions", "Terms and conditions", { multiline: true })}
+    </Section>
+  </>;
+}

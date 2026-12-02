@@ -4,6 +4,8 @@
 
 Agencies check invoices against each client's billing rules and supporting evidence before submission. Preserve original invoices and approved hours. Explain each discrepancy and distinguish warnings from blockers. Human correction, revalidation and export must leave a traceable history. See README.md for the implemented foundation and authentication workflow.
 
+The invoice designer stores immutable drafts and artifacts. Keep manually entered hours and document availability explicitly unverified until an approved source can be linked. Use the structured invoice as the source of truth and render only generated LaTeX in the isolated worker. See [the database contract](docs/DATABASE.md) and [invoice API](docs/API.md).
+
 ## Recover context and plan
 
 Read this file, TODO.md, docs/ARCHITECTURE.md, docs/DECISIONS.md and prior reports before changing code. Inspect the working tree, branches, history, affected callers, tests and existing data first. Preserve user changes. Plan one approved vertical slice in docs/plans with its user story, UX, frontend, backend, storage, API, security, dependencies, edge cases, test cases and acceptance criteria. Explain inapplicable areas. Allocate the next sequential feature ID and a dedicated feature/NNN-description branch.

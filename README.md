@@ -1,6 +1,6 @@
 # Invoice Compliance SaaS
 
-Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. Provisioned accounts can sign in with an email code, explore a sample invoice review queue and manage their session from Account.
+Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. Sign in with an email code to explore the sample review queue or use the private invoice designer to prepare, review and save a draft.
 
 ## Run locally
 
@@ -8,10 +8,13 @@ Use Node 22.12 or later, pnpm 10.15.1 and a running Docker engine. From the proj
 
 ```sh
 pnpm install --frozen-lockfile
+docker build -t invoice-compliance-renderer:1 infra/invoice-renderer
 pnpm dev:local
 ```
 
 `pnpm dev:local` starts or reuses the local Supabase stack, provisions `billing@example.com`, and supplies the local configuration to Next.js. Run `pnpm dev:local you@example.com` to provision a different address locally. Open `http://localhost:3000/sign-in` and use the Mailpit link on the form to read the one-time code. Local mail stays in the test inbox. Keep the app terminal open while using it.
+
+If you already have the local Supabase stack running, apply new migrations with `pnpm run supabase migration up --local`. Open **Invoice designer** from the workspace navigation and create an agency. Fill in the invoice number, company, client and line items. The preview compiles automatically. Save the draft and use **Version history** to download the PDF, editable LaTeX or ZIP with referenced image files. See the [API](docs/API.md) and [database](docs/DATABASE.md) contracts for configuration, permissions and limits.
 
 For manual configuration, start Supabase with `pnpm run supabase start`, copy `.env.example` to `.env.local`, set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key, and run `pnpm dev`. Keep `APP_ORIGIN` identical to the browser URL. If a dev server is already running without Auth configuration, stop it before using `pnpm dev:local` or add the configuration to its `.env.local`. Use `pnpm dev:account billing@example.com` to provision a local account independently.
 
@@ -32,7 +35,7 @@ pnpm test:ui
 pnpm audit
 ```
 
-Run the API and UI checks after building. Keep the local Supabase stack running for `test:db` and `test:ui`. Playwright launches a production Next server on port 3003, creates synthetic identities and reads Mailpit. Its screenshots are written under `test-results/auth`. Use `pnpm start` to serve the production build yourself.
+Run the API and UI checks after building. Keep the migrated local Supabase stack running for `test:db` and `test:ui`. The designer browser checks require the renderer image and `pdfinfo` and `pdftotext` from Poppler on `PATH`. Playwright launches a production Next server on port 3003, creates synthetic identities and uses the local Auth service. Its screenshots and generated QA PDFs are written under `test-results/auth`. Use `pnpm start` to serve the production build yourself.
 
 ## Continue development
 
@@ -44,3 +47,4 @@ Run the API and UI checks after building. Keep the local Supabase stack running 
 - [Authentication plan](docs/plans/FEATURE-002.md) and [implementation report](docs/reports/FEATURE-002-REPORT.md) cover the sign-in flow.
 - [Design system](docs/DESIGN.md) and [workspace UI report](docs/reports/FEATURE-003-REPORT.md) cover the invoice review interface and its browser verification.
 - [Sign-in recovery and interface refresh](docs/reports/FEATURE-004-REPORT.md) records the local 503 fix and updated UI.
+- [LaTeX invoice designer plan](docs/plans/FEATURE-006.md) and [implementation report](docs/reports/FEATURE-006-REPORT.md) cover draft authoring, rendering and private version history.

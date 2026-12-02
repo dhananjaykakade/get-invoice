@@ -28,6 +28,12 @@ The queue derives the blocker count, first blocked invoice and readiness descrip
 
 Shared styles live in `src/app/globals.css` and the workspace components use `src/modules/workspace/workspace.css`. [Design system](DESIGN.md).
 
+## Implemented invoice designer
+
+`/workspace/invoice-designer` uses the existing verified session and navigation. Its editor debounces a validated request to `/api/invoices/preview`, shows raster pages of the real LaTeX document, and keeps the last rendered page visible during further edits. The existing `/workspace` review queue still uses synthetic data. Designer findings evaluate the current saved client policy against the draft and entered evidence.
+
+Structured invoice input flows through the domain validator, minor-unit totals, the controlled TeX template and the restricted XeLaTeX container. Poppler checks the PDF and produces preview pages. An authenticated save writes the invoice version, input, totals, policy reference, findings, PDF, TeX, ZIP and audit event in one PostgreSQL transaction. The private [database contract](DATABASE.md) covers tenant policies and content-based idempotency. The [invoice API](API.md) describes the operations and bounds.
+
 ## Planned application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
@@ -36,7 +42,7 @@ Use Server Components for agency views and Client Components only for interactio
 
 Build agency memberships on top of verified Supabase user IDs. Memberships associate a user with an agency and role. An owner manages settings and membership. A billing member prepares and reviews submissions. Document a permission matrix before implementing role-dependent actions. A selected agency ID from the client requires a membership check. Database RLS provides an independent boundary. Use user-scoped connections for request traffic. Test RLS under the actual application identity, not a database owner.
 
-Planned entities are agencies, memberships, clients, versioned billing requirements, invoices and lines, source documents, approved time entries, validation runs and issues, submission packets and audit events. Scope tenant-owned records by agency_id. Carry agency_id into compound references to prevent cross-tenant joins on write. Store amounts with currency and exact precision. Record timesheet precision and approval provenance. Unknown approval or ambiguous project mappings create issues for review.
+The designer implements agencies, memberships, private draft invoices, client-name-based rule versions and audit events. The shared compliance workflow still needs a client directory, original invoice and source document imports, approved time entries, validation runs and submission packets. Scope tenant-owned records by `agency_id` and carry it into compound references to prevent cross-agency writes. Store currency and exact precision. Record timesheet precision and approval provenance. Unknown approval or ambiguous project mappings create issues for review.
 
 ## Planned workflow
 

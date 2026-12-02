@@ -6,7 +6,7 @@ const origin = "http://127.0.0.1:3003";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "auth.browser.spec.mjs",
+  testMatch: ["auth.browser.spec.mjs", "invoice-designer.browser.spec.mjs"],
   outputDir: "test-results/auth",
   workers: 1,
   use: { baseURL: origin, trace: "retain-on-failure" },
@@ -21,6 +21,8 @@ export default defineConfig({
       APP_ORIGIN: origin,
       SUPABASE_URL: stack.API_URL,
       SUPABASE_PUBLISHABLE_KEY: stack.PUBLISHABLE_KEY,
+      INVOICE_DATABASE_URL: stack.DB_URL,
+      INVOICE_RENDERER: "docker",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

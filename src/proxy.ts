@@ -22,4 +22,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/workspace/:path*"] };
+export const config = { matcher: ["/workspace/:path*", "/api/invoices/:path*"] };
