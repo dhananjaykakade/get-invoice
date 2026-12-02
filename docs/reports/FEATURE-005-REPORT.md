@@ -1,6 +1,6 @@
 # FEATURE-005 · Invoice review triage
 
-**Status** Completed for local development. **Branch** `feature/005-invoice-review-ui`. **Implementation commit** Recorded in the follow-up commit.
+**Status** Completed for local development. **Branch** `feature/005-invoice-review-ui`. **Implementation commit** `a76b9a0eba7b4a0ac92b1fdddda235f7fd111967`.
 
 ## Delivered workflow
 
