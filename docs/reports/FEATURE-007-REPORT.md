@@ -1,6 +1,6 @@
 # FEATURE-007 · Invoice layouts
 
-Status **Completed for local development**. Branch `feature/007-invoice-layouts`. Implementation commit recorded after the slice is committed.
+Status **Completed for local development**. Branch `feature/007-invoice-layouts`. Implementation commit `05327e32d24ba9e40396dfef5a6d62dfed2ab5d0`.
 
 ## Workflow
 
