@@ -1,6 +1,6 @@
 # FEATURE-004 · Sign-in recovery and interface refinement
 
-**Status** Completed for local development. **Branch** `feature/004-sign-in-ui`. **Implementation commit** Recorded in the follow-up commit.
+**Status** Completed for local development. **Branch** `feature/004-sign-in-ui`. **Implementation commit** `fbd4fd79534414fff269fb7d20e1ef5ec7a42a0d`.
 
 ## What changed
 
