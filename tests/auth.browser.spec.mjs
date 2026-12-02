@@ -148,13 +148,24 @@ test("the sample review workspace supports search, filters, and accessible dialo
 
     await page.goto("/workspace");
     await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "2 invoices are blocked" })).toBeVisible();
     const queue = page.getByRole("region", { name: "Review queue" });
     await expect(queue.getByRole("status")).toHaveText("5 of 5 sample invoices");
+    const blockedRow = queue.getByRole("row").filter({ hasText: "Northstar Studio" });
+    await expect(blockedRow.getByText("Billed hours exceed approved time")).toBeVisible();
+    await expect(blockedRow.getByText(isMobile ? "$19,200.00 USD" : "$19,200.00", { exact: true })).toBeVisible();
+    await expect(blockedRow.getByText("Northstar Studio", { exact: true })).toBeInViewport();
+    await expect(queue.getByRole("row").filter({ hasText: "Alder & Co." }).getByText("All checks passed")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("review-queue.png"), scale: "css", fullPage: true });
     const sheet = page.getByRole("dialog", { name: "Northstar Studio" });
-    await page.getByRole("button", { name: "Open sample review" }).click();
+    await page.getByRole("button", { name: "Review first blocker" }).click();
     await expect(sheet).toBeVisible();
+    await expect(sheet.getByText("152.00 h", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("160.00 h", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("review-details.png"), scale: "css", animations: "disabled" });
+    await sheet.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeInViewport();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toBeHidden();
 
@@ -163,6 +174,7 @@ test("the sample review workspace supports search, filters, and accessible dialo
     const input = queue.getByRole("searchbox", { name: "Search invoices" });
     await input.fill("Meridian");
     await expect(queue.getByRole("heading", { name: "No matching invoices" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("review-empty.png"), scale: "css", fullPage: true });
     await queue.getByRole("button", { name: "Clear filters" }).click();
     await expect(input).toBeFocused();
     await expect(queue.getByRole("status")).toHaveText("5 of 5 sample invoices");
@@ -178,7 +190,6 @@ test("the sample review workspace supports search, filters, and accessible dialo
     await expect(sheet.getByText("Blocker", { exact: true })).toBeVisible();
     await expect(sheet.getByText("Warning", { exact: true })).toBeVisible();
     await expect(sheet.getByText("Passed", { exact: true })).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath("review-details.png"), scale: "css", animations: "disabled" });
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(row).toBeFocused();
@@ -201,9 +212,17 @@ test("the sample review workspace supports search, filters, and accessible dialo
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(page).toHaveURL(/\/workspace$/);
+    await page.goto("/workspace?invoice=INV-0000");
+    const unavailable = page.getByRole("main").getByRole("alert");
+    await expect(unavailable).toContainText("This invoice link is unavailable");
+    await page.getByRole("button", { name: "Dismiss" }).click();
+    await expect(unavailable).toBeHidden();
+    await expect(input).toBeFocused();
+    await expect(page).toHaveURL(/\/workspace$/);
     if (isMobile) {
       await page.setViewportSize({ width: 320, height: 680 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(blockedRow.getByText("Billed hours exceed approved time")).toBeVisible();
     }
   } finally {
     await admin.auth.admin.deleteUser(user.id);

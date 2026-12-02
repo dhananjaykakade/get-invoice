@@ -24,6 +24,8 @@ The adapter caps JSON bodies at 2,048 bytes and matches the browser `Origin` aga
 
 `/workspace` renders a queue of read-only sample invoices. `/workspace/account` shows the verified account and the existing sign-out control. Each page requires a verified session. The shared workspace layout renders navigation, breadcrumbs and the command dialog. Search and status filters run in the browser against a fixed synthetic fixture. The `invoice` query parameter selects a known example and is cleared on dismissal without reloading the page. It never selects a stored or tenant-owned resource. The workspace has a route skeleton and an error boundary for session lookup failures.
 
+The queue derives the blocker count, first blocked invoice and readiness descriptions from the sample findings. The detail sheet orders findings by impact without changing the fixture. Unknown invoice links show a dismissible message while the queue remains usable.
+
 Shared styles live in `src/app/globals.css` and the workspace components use `src/modules/workspace/workspace.css`. [Design system](DESIGN.md).
 
 ## Planned application boundary

@@ -10,7 +10,8 @@
 | --- | --- |
 | Actions | Use Radix `Button` for primary and text actions and the existing `.button-secondary` for native dialog and reset controls. Keep focus visible and targets at least 44px high. |
 | Inputs and notices | Use Radix `TextField.Root` with an explicit label and `Callout` for inline errors. Link errors to the control and preserve input on failure. |
-| Invoice tables | Use Radix `Table` with scoped headers, row buttons, aligned amounts and text status labels. Set `.tabular` for money, hours and counts. Put secondary metadata in the detail sheet at narrow widths. |
+| Invoice tables | Use Radix `Table` with scoped headers, row buttons and aligned amounts. Keep the result count, search and status filters at the table edge. Pair each readiness label with the finding that drove it. Set `.tabular` for money, hours and counts. Put secondary metadata in the detail sheet at narrow widths. |
+| Review details | Present the findings in order of impact. Put expected and actual values in aligned columns before the explanation. Keep the close control visible while details scroll. |
 | Dialogs | `.workspace-dialog` uses native modal focus management. Use a labeled heading, a clear close control and Escape. The command palette adds an editable combobox and arrow-key selection. |
 | Loading | `.skeleton` reserves the space of the content that's loading. Keep actions visible with a meaningful pending label when work starts from an existing view. |
 | Navigation | The workspace shell has persistent page links, breadcrumbs and a keyboard-accessible search launcher. Link to implemented destinations. |

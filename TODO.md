@@ -49,6 +49,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | COMPLETED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
 | WEB-03 | Deliver the signed-in invoice review workspace UI | P1 | COMPLETED | WEB-01, AUTH-02 | Clearly labeled sample queue, comparison sheet and command search work on desktop and mobile. |
 | WEB-04 | Refine sign-in and the review queue with shared Radix controls | P1 | COMPLETED | WEB-03, AUTH-04 | Desktop and mobile screenshots verify hierarchy, visible focus and legibility. Existing authentication and workspace interactions pass Playwright. |
+| WEB-05 | Apply the installed design guide to invoice triage | P1 | COMPLETED | WEB-04 | Show the lead finding next to each status and open the first blocker from the queue. |
 
 ## Core functionality
 
@@ -77,6 +78,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | --- | --- | --- | --- | --- | --- |
 | UI-01 | Run Playwright at first product screen | P0 | COMPLETED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
 | UI-03 | Verify workspace search, status filters and review dialogs | P1 | COMPLETED | WEB-03, UI-01 | Playwright covers keyboard and touch interactions and records synthetic screenshots. |
+| UI-05 | Verify the updated invoice queue and comparison sheet | P1 | COMPLETED | WEB-05, UI-03 | Playwright captures desktop and mobile queue and detail views and verifies the narrow layout and unavailable-link recovery. |
 
 ## Security
 
