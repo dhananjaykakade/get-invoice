@@ -1,6 +1,6 @@
 # FEATURE-006 · LaTeX invoice designer
 
-Status **Completed for local development**. Branch `feature/006-latex-invoice-designer`. Implementation commit `e9827b57b18731ebc8fb00099ea75783975e826b`.
+Status **Approved for local development**. Branch `feature/006-latex-invoice-designer`. Implementation commit `e9827b57b18731ebc8fb00099ea75783975e826b`.
 
 ## Reviewer workflow
 
@@ -35,6 +35,12 @@ SQL parameters, explicit membership checks and row policies protect tenant data.
 - [Mobile editor](artifacts/feature-006/invoice-designer-mobile.png)
 - [Mobile compiled preview](artifacts/feature-006/invoice-designer-mobile-preview.png)
 - [Generated sample draft](artifacts/feature-006/sample-invoice.pdf)
+
+## Approval verification
+
+On December 2, 2026, ran `pnpm test:ui --config test-results/feature-006-local.config.mjs invoice-designer.browser.spec.mjs` against the running app at `http://localhost:3000`. The temporary configuration reused the desktop and mobile Chromium projects, pointed the base URL at port 3000, and omitted the managed Playwright web server. This exercised the same local database and LaTeX renderer configuration as the developer session.
+
+Three tests passed. The shared artifact and isolation case ran on desktop and was skipped on mobile. The run verified agency setup, validation and render retry, compliance findings, saving and reopening drafts, downloads, multipage preview, concurrent generation and tenant isolation. Reviewed the desktop editor, mobile editor and mobile preview captures against the root `DESIGN.md` and the shared design system. Fresh captures and synthetic PDFs are under `test-results/feature-006-local/`.
 
 ## Limits and next slice
 
