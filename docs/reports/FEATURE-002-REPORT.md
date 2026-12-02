@@ -1,6 +1,6 @@
 # FEATURE-002 · Authentication
 
-**Status** Completed for local development. **Branch** `feature/002-authentication`. **Implementation commit** Recorded in the follow-up documentation commit.
+**Status** Completed for local development. **Branch** `feature/002-authentication`. **Implementation commit** `c5e3eeee254d51e82ada18875440ff533a7722bb`.
 
 ## Delivered workflow
 
