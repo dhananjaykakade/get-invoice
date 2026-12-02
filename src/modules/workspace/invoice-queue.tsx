@@ -2,10 +2,14 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Badge, Button, Table, TextField } from "@radix-ui/themes";
+import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { formatUsd, invoiceStatus, matchesQuery, sampleInvoices, statusLabels, type Finding, type InvoiceStatus } from "./sample-invoices";
 
 const filters = ["all", "blocked", "warning", "ready"] as const;
 const findingLabels = { blocker: "Blocker", warning: "Warning", passed: "Passed" } as const;
+const findingColors = { blocker: "red", warning: "amber", passed: "teal" } as const;
+const statusColors = { blocked: "red", warning: "amber", ready: "teal" } as const;
 const queue = sampleInvoices.map((invoice) => ({ ...invoice, status: invoiceStatus(invoice) }));
 
 function setReview(id: string | null) {
@@ -16,7 +20,7 @@ function setReview(id: string | null) {
 }
 
 function Status({ status }: { status: InvoiceStatus }) {
-  return <span className={`review-status review-${status}`}>{status === "warning" ? "Has warnings" : statusLabels[status]}</span>;
+  return <Badge size="2" variant="soft" color={statusColors[status]}>{status === "warning" ? "Has warnings" : statusLabels[status]}</Badge>;
 }
 
 function FindingRow({ finding }: { finding: Finding }) {
@@ -24,7 +28,7 @@ function FindingRow({ finding }: { finding: Finding }) {
     <li className="finding-row">
       <div className="finding-heading">
         <h4>{finding.title}</h4>
-        <span className={`review-status finding-${finding.severity}`}>{findingLabels[finding.severity]}</span>
+        <Badge size="2" variant="soft" color={findingColors[finding.severity]}>{findingLabels[finding.severity]}</Badge>
       </div>
       <p>{finding.explanation}</p>
       <dl className="finding-values">
@@ -70,17 +74,16 @@ export function InvoiceQueue() {
           <h1>Invoice reviews</h1>
           <p>Check billed hours and supporting documents before you submit.</p>
         </div>
-        <button className="button-primary" type="button" onClick={() => setReview(queue[0].id)}>Open sample review</button>
+        <Button className="workspace-primary" size="3" type="button" onClick={() => setReview(queue[0].id)}>Open sample review</Button>
       </div>
-      <p className="sample-notice"><strong>Sample data</strong><span>Explore the review workflow with example invoices.</span></p>
+      <p className="sample-notice"><strong>Sample data</strong><span>These invoices illustrate the review workflow.</span></p>
       <section className="queue" aria-labelledby="queue-heading">
         <div className="queue-toolbar">
           <h2 id="queue-heading">Review queue</h2>
-          <div className="queue-search">
-            <span className="search-glyph" aria-hidden="true" />
-            <input className="workspace-input" type="search" ref={input} aria-label="Search invoices"
-              placeholder="Search invoice or client" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </div>
+          <TextField.Root size="3" className="queue-search" type="search" ref={input} aria-label="Search invoices"
+            placeholder="Search invoice or client" value={query} onChange={(event) => setQuery(event.target.value)}>
+            <TextField.Slot><MagnifyingGlassIcon aria-hidden="true" /></TextField.Slot>
+          </TextField.Root>
         </div>
         <div className="queue-filters" role="group" aria-label="Filter by review status">
           {filters.map((key) => (
@@ -91,24 +94,25 @@ export function InvoiceQueue() {
           ))}
         </div>
         {filtered.length ? (
-          <table className="invoice-table" aria-labelledby="queue-heading">
-            <thead><tr><th scope="col">Invoice</th><th scope="col" className="wide-column">Billing period</th><th scope="col" className="wide-column total">Total (USD)</th><th scope="col">Status</th></tr></thead>
-            <tbody>
+          <Table.Root className="invoice-table" variant="ghost">
+            <caption className="sr-only">Sample invoices</caption>
+            <Table.Header><Table.Row><Table.ColumnHeaderCell>Invoice</Table.ColumnHeaderCell><Table.ColumnHeaderCell className="wide-column">Billing period</Table.ColumnHeaderCell><Table.ColumnHeaderCell className="wide-column total">Total (USD)</Table.ColumnHeaderCell><Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell></Table.Row></Table.Header>
+            <Table.Body>
               {filtered.map(({ id, client, description, period, totalCents, status }) => (
-                <tr key={id}>
-                  <th scope="row">
+                <Table.Row key={id}>
+                  <Table.RowHeaderCell scope="row">
                     <button className="invoice-link" type="button" aria-label={`Review ${id} for ${client}`} onClick={() => setReview(id)}>
                       <span>{client}</span><small>{id}<span className="row-description"> · {description}</span></small>
                     </button>
                     <span className="compact-total tabular">{formatUsd(totalCents)} USD</span>
-                  </th>
-                  <td className="wide-column">{period}</td>
-                  <td className="wide-column total tabular">{formatUsd(totalCents)}</td>
-                  <td><Status status={status} /></td>
-                </tr>
+                  </Table.RowHeaderCell>
+                  <Table.Cell className="wide-column">{period}</Table.Cell>
+                  <Table.Cell className="wide-column total tabular">{formatUsd(totalCents)}</Table.Cell>
+                  <Table.Cell><Status status={status} /></Table.Cell>
+                </Table.Row>
               ))}
-            </tbody>
-          </table>
+            </Table.Body>
+          </Table.Root>
         ) : (
           <div className="queue-empty">
             <h3>No matching invoices</h3><p>Try a different search or clear the filters.</p>

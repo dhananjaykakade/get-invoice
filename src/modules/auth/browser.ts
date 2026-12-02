@@ -1,6 +1,7 @@
 const authMessages: Record<string, string> = {
   INVALID_CODE: "That code is incorrect or has expired. Check your email or request another code.",
   TOO_MANY_REQUESTS: "Too many attempts. Wait a minute, then try again.",
+  AUTH_UNAVAILABLE: "The sign-in service is unavailable. Try again in a moment.",
 };
 
 export async function sendAuthRequest(action: "code" | "verify" | "sign-out", body: object, fallback: string) {

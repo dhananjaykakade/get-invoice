@@ -1,7 +1,9 @@
+import { FileTextIcon } from "@radix-ui/react-icons";
+
 export function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+      <FileTextIcon className="brand-mark" aria-hidden="true" />
       <span>Invoice Compliance</span>
     </div>
   );

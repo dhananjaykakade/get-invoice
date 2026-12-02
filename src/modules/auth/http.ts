@@ -70,11 +70,15 @@ const codeRejected = new Set(["otp_expired", "invalid_credentials", "user_not_fo
 export async function handleAuth(request: NextRequest, action: string) {
   const requestId = crypto.randomUUID();
   const headers = { ...privateHeaders, "X-Request-Id": requestId };
+  let unavailableReason = "identity_service";
 
   try {
     if (!isOperation(action)) throw new AuthRequestError("AUTH_ROUTE_NOT_FOUND");
     const config = getAuthConfig();
-    if (!config) throw new AuthRequestError("AUTH_UNAVAILABLE");
+    if (!config) {
+      unavailableReason = "configuration";
+      throw new AuthRequestError("AUTH_UNAVAILABLE");
+    }
     if (request.headers.get("origin") !== config.origin) throw new AuthRequestError("ORIGIN_FORBIDDEN");
 
     const body = await readBody(request);
@@ -124,7 +128,7 @@ export async function handleAuth(request: NextRequest, action: string) {
     return response;
   } catch (error) {
     const code = error instanceof AuthRequestError ? error.code : "AUTH_UNAVAILABLE";
-    if (code === "AUTH_UNAVAILABLE") console.error(JSON.stringify({ event: "auth.unavailable", requestId }));
+    if (code === "AUTH_UNAVAILABLE") console.error(JSON.stringify({ event: "auth.unavailable", requestId, reason: unavailableReason }));
     if (code === "TOO_MANY_REQUESTS") {
       return NextResponse.json({ error: { code, requestId } }, {
         status: 429,

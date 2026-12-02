@@ -18,6 +18,8 @@ Supabase Auth owns user IDs, unique email identities, OTPs and sessions in Postg
 
 The adapter caps JSON bodies at 2,048 bytes and matches the browser `Origin` against configured `APP_ORIGIN`. Error payloads use `error.code` and `error.requestId`, with the request ID also returned in `X-Request-Id`. Rejected origins receive `403`, malformed input receives `400`, oversized bodies receive `413`, unsupported media receives `415`, and global throttling or service unavailability returns `429` or `503`. The SDK uses host-only, same-site cookies and `Secure` with HTTPS. Operator and database credentials stay outside Next.js. Supabase owns rate limits and verification expiry.
 
+`pnpm dev:local` discovers configuration from the pinned CLI and passes only the publishable key to Next.js. The elevated provisioning key stays in a separate local setup process. The sign-in screen links to Mailpit for the known loopback setup and offers setup guidance for missing configuration in development. Redacted 503 logs distinguish configuration failures from provider failures while callers keep the existing `AUTH_UNAVAILABLE` contract.
+
 ## Implemented workspace UI
 
 `/workspace` renders a queue of read-only sample invoices. `/workspace/account` shows the verified account and the existing sign-out control. Each page requires a verified session. The shared workspace layout renders navigation, breadcrumbs and the command dialog. Search and status filters run in the browser against a fixed synthetic fixture. The `invoice` query parameter selects a known example and is cleared on dismissal without reloading the page. It never selects a stored or tenant-owned resource. The workspace has a route skeleton and an error boundary for session lookup failures.

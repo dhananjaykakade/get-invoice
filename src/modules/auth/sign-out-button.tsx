@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Button, Spinner } from "@radix-ui/themes";
 import { sendAuthRequest } from "./browser";
 
 export function SignOutButton() {
@@ -29,10 +30,10 @@ export function SignOutButton() {
   return (
     <div className="workspace-controls">
       {error && <p className="notice notice-error" role="alert">{error}</p>}
-      <button className="button-primary workspace-action" type="button" disabled={pending} onClick={() => void signOut()}>
-        {pending && <span className="spinner" aria-hidden="true" />}
+      <Button size="3" className="workspace-primary workspace-action" type="button" disabled={pending} onClick={() => void signOut()}>
+        {pending && <Spinner aria-hidden="true" />}
         {pending ? "Signing out…" : "Sign out"}
-      </button>
+      </Button>
     </div>
   );
 }

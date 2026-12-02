@@ -4,12 +4,15 @@ import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
+function isLoopback(url: URL) {
+  return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+}
+
 function configuredUrl(value: string | undefined): URL | null {
   if (!value) return null;
   try {
     const url = new URL(value);
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.protocol !== "https:" && !(local && url.protocol === "http:")) return null;
+    if (url.protocol !== "https:" && !(isLoopback(url) && url.protocol === "http:")) return null;
     if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
     return url;
   } catch {
@@ -27,6 +30,9 @@ export function getAuthConfig() {
   return {
     origin: app.origin,
     providerUrl: provider.origin,
+    localInbox: isLoopback(app) && isLoopback(provider) && provider.port === "54321"
+      ? "http://127.0.0.1:54324/"
+      : null,
     key,
     cookieOptions: {
       name: secure ? "__Host-invoice-session" : "invoice-session",

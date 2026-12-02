@@ -34,6 +34,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | AUTH-02 | FEATURE-002 verified sessions | P0 | COMPLETED | DB-01 | Sign-in and sign-out work, invalid or expired sessions fail, and protected operations require identity. |
+| AUTH-04 | Restore localhost code delivery and setup guidance | P0 | COMPLETED | AUTH-02, INF-01 | A provisioned local identity receives a code in Mailpit and reaches the workspace. Temporary provider failures show a recovery message. |
 
 ## Backend
 
@@ -47,6 +48,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | --- | --- | --- | --- | --- | --- |
 | WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | COMPLETED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
 | WEB-03 | Deliver the signed-in invoice review workspace UI | P1 | COMPLETED | WEB-01, AUTH-02 | Clearly labeled sample queue, comparison sheet and command search work on desktop and mobile. |
+| WEB-04 | Refine sign-in and the review queue with shared Radix controls | P1 | COMPLETED | WEB-03, AUTH-04 | Desktop and mobile screenshots verify hierarchy, visible focus and legibility. Existing authentication and workspace interactions pass Playwright. |
 
 ## Core functionality
 

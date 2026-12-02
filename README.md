@@ -4,21 +4,18 @@ Invoice Compliance helps service agencies check billed hours, purchase orders an
 
 ## Run locally
 
-Use Node 22.12 or later, pnpm 10.15.1 and a running Docker engine. From the project root, install dependencies, start the local identity stack and provision a synthetic account.
+Use Node 22.12 or later, pnpm 10.15.1 and a running Docker engine. From the project root, install dependencies and start the local app.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run supabase start
-pnpm dev:account billing@example.com
+pnpm dev:local
 ```
 
-Copy `.env.example` to `.env.local` and set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key that `pnpm run supabase status` displays. Keep the origin in that file identical to the browser URL. Then start Next.js.
+`pnpm dev:local` starts or reuses the local Supabase stack, provisions `billing@example.com`, and supplies the local configuration to Next.js. Run `pnpm dev:local you@example.com` to provision a different address locally. Open `http://localhost:3000/sign-in` and use the Mailpit link on the form to read the one-time code. Local mail stays in the test inbox. Keep the app terminal open while using it.
 
-```sh
-pnpm dev
-```
+For manual configuration, start Supabase with `pnpm run supabase start`, copy `.env.example` to `.env.local`, set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key, and run `pnpm dev`. Keep `APP_ORIGIN` identical to the browser URL. If a dev server is already running without Auth configuration, stop it before using `pnpm dev:local` or add the configuration to its `.env.local`. Use `pnpm dev:account billing@example.com` to provision a local account independently.
 
-Open `http://localhost:3000/sign-in`, request a code for `billing@example.com` and read it in Mailpit at `http://127.0.0.1:54324`. The liveness response at `/api/health` also works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.
+The liveness response at `/api/health` works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.
 
 On Windows, set `npm_config_node_linker=hoisted` if your environment disallows dependency symlinks. If Docker Desktop is running the Linux engine and commands use another context, set `DOCKER_CONTEXT=desktop-linux` for the session.
 
@@ -46,3 +43,4 @@ Run the API and UI checks after building. Keep the local Supabase stack running 
 - [Initialization plan](docs/plans/FEATURE-001.md) and [implementation report](docs/reports/FEATURE-001-REPORT.md) capture the milestone.
 - [Authentication plan](docs/plans/FEATURE-002.md) and [implementation report](docs/reports/FEATURE-002-REPORT.md) cover the sign-in flow.
 - [Design system](docs/DESIGN.md) and [workspace UI report](docs/reports/FEATURE-003-REPORT.md) cover the invoice review interface and its browser verification.
+- [Sign-in recovery and interface refresh](docs/reports/FEATURE-004-REPORT.md) records the local 503 fix and updated UI.

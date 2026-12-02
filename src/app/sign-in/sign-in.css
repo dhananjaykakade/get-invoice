@@ -1,0 +1,61 @@
+.sign-in-shell { min-height: 100svh; }
+.sign-in-header {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: max(var(--space-4), env(safe-area-inset-top)) max(var(--space-10), env(safe-area-inset-right)) var(--space-4) max(var(--space-10), env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+}
+.sign-in-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 420px);
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-10);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(64px, 13vh, 140px) max(var(--space-10), env(safe-area-inset-right)) max(64px, env(safe-area-inset-bottom)) max(var(--space-10), env(safe-area-inset-left));
+}
+.sign-in-content { min-width: 0; }
+.sign-in-content h1 {
+  max-width: 22ch;
+  font: normal clamp(2.5rem, 4vw, 3.8rem)/1.02 var(--display-font);
+  letter-spacing: -.052em;
+  text-wrap: balance;
+}
+.auth-steps { display: flex; gap: 20px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 0 24px; font-size: .875rem; color: var(--muted); }
+.auth-steps li { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.auth-steps li[aria-current] { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+.auth-steps li span { font: .8125rem var(--mono-font); }
+.auth-form { display: grid; gap: var(--space-4); margin-top: var(--space-8); }
+.auth-setup { margin-top: var(--space-4); }
+.auth-setup code { overflow-wrap: anywhere; }
+.field { display: grid; gap: var(--space-2); }
+.field label { font-size: .9375rem; font-weight: 650; }
+.auth-form .rt-TextFieldRoot { min-height: 48px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.code-input input { font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.auth-form .auth-submit { min-height: 48px; background: var(--accent); }
+.auth-form .auth-submit:hover:not(:disabled) { background: var(--accent-hover); }
+.auth-form .auth-submit:disabled { opacity: .72; }
+.code-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.auth-form .auth-secondary { margin: 0; padding-inline: var(--space-2); min-height: var(--control-height); }
+.sign-in-help { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.sign-in-help a { display: inline-block; padding-block: 12px; color: var(--accent); text-underline-offset: 3px; }
+
+.review-example { align-self: start; margin-top: 12px; padding: var(--space-6); background: #eaede3; border: 1px solid var(--line); }
+.review-example figcaption { margin-bottom: var(--space-4); color: var(--muted); font-size: .875rem; }
+.example-document { background: var(--surface); padding: var(--space-6); border: 1px solid #cdd8cb; border-top: 3px solid var(--accent); }
+.example-document header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.example-reference { color: var(--muted); font: .875rem var(--mono-font); }
+.example-document h2 { margin: var(--space-5) 0 var(--space-4); font: normal 1.5rem/1.15 var(--display-font); }
+.review-values > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-top: 1px solid var(--line); }
+.review-values dt { color: var(--muted); }
+.review-values dd { font: 700 .875rem var(--mono-font); white-space: nowrap; }
+.review-values > div:last-child dd { color: #8b2d32; }
+.example-document > p { margin-top: var(--space-2); color: var(--muted); font-size: .875rem; }
+
+@media (max-width: 800px) {
+  .sign-in-header { min-height: 64px; padding-inline: max(var(--space-6), env(safe-area-inset-left)) max(var(--space-6), env(safe-area-inset-right)); }
+  .sign-in-layout { grid-template-columns: minmax(0, 440px); justify-content: center; padding: 56px max(var(--space-6), env(safe-area-inset-right)) max(var(--space-10), env(safe-area-inset-bottom)) max(var(--space-6), env(safe-area-inset-left)); }
+  .review-example { display: none; }
+}

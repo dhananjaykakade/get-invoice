@@ -70,7 +70,8 @@ test("keyboard and touch users can sign in and sign out with a real emailed code
     const emailField = page.getByRole("textbox", { name: "Work email" });
     await page.keyboard.press("Tab");
     await expect(emailField).toBeFocused();
-    expect(await emailField.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
+    expect(await emailField.evaluate((element) => getComputedStyle(element.closest(".rt-TextFieldRoot")).outlineWidth)).toBe("2px");
+    await expect(page.getByRole("link", { name: /Mailpit/ })).toHaveAttribute("href", "http://127.0.0.1:54324/");
     await emailField.fill(email);
     await page.route("**/api/auth/code", async (route) => {
       requests += 1;
@@ -228,6 +229,11 @@ test("validation and network errors preserve the email and allow retry", async (
   await expect(emailField).toHaveValue(email);
   await expect(submit).toBeEnabled();
 
+  await page.unroute("**/api/auth/code");
+  await page.route("**/api/auth/code", (route) => route.fulfill({ status: 503, json: { error: { code: "AUTH_UNAVAILABLE" } } }));
+  await submit.click();
+  await expect(alert).toContainText("pnpm dev:local");
+  await expect(emailField).toHaveValue(email);
   await page.unroute("**/api/auth/code");
   await page.clock.install();
   await submit.click();

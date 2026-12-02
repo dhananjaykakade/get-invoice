@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button, Callout, Spinner, TextField } from "@radix-ui/themes";
+import { CheckIcon, EnvelopeClosedIcon, ExclamationTriangleIcon, LockClosedIcon } from "@radix-ui/react-icons";
 import { sendAuthRequest } from "./browser";
 import { codeLength, emailMaxLength, parseCode, parseEmail, resendDelaySeconds } from "./validation";
 
 type Pending = "send" | "resend" | "verify";
 
-export function SignInForm() {
+export function SignInForm({ localInbox, showSetupHelp }: { localInbox: string | null; showSetupHelp: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -69,7 +71,9 @@ export function SignInForm() {
     begin(resend ? "resend" : "send");
     const failure = await sendAuthRequest("code", { email: address }, "We couldn’t request a code. Please try again.");
     if (failure) {
-      setError(failure.message);
+      setError(failure.code === "AUTH_UNAVAILABLE" && localInbox
+        ? "The local sign-in service is unavailable. Run pnpm dev:local to restart it."
+        : failure.message);
     } else {
       setEmail(address);
       setResendAt(Date.now() + resendDelaySeconds * 1_000);
@@ -118,13 +122,23 @@ export function SignInForm() {
 
   return (
     <section className="sign-in-content" aria-labelledby="sign-in-title">
+      <ol className="auth-steps" aria-label="Sign-in progress">
+        <li aria-current={confirming ? undefined : "step"}>{confirming ? <CheckIcon aria-hidden="true" /> : <span aria-hidden="true">1</span>} Email</li>
+        <li aria-current={confirming ? "step" : undefined}><span aria-hidden="true">2</span> Verify code</li>
+      </ol>
       <h1 id="sign-in-title">{confirming ? "Check your email" : "Sign in to your workspace"}</h1>
       {confirming ? (
         <p className="form-intro" id="code-help">
           If <strong>{email}</strong> has access, a code will arrive shortly. Enter it below to continue.
         </p>
       ) : (
-        <p className="form-intro">Use the work email address your agency set up for you.</p>
+        <p className="form-intro">Enter your work email to receive a one-time sign-in code.</p>
+      )}
+      {showSetupHelp && (
+        <Callout.Root className="auth-setup" color="amber" role="status">
+          <Callout.Icon><ExclamationTriangleIcon /></Callout.Icon>
+          <Callout.Text>Local sign-in needs Supabase. Start the app with <code>pnpm dev:local</code>.</Callout.Text>
+        </Callout.Root>
       )}
       <form className="auth-form" method="post" onSubmit={submit} noValidate aria-busy={!!pending}>
         <div className="field">
@@ -132,33 +146,41 @@ export function SignInForm() {
             {confirming ? "Sign-in code" : "Work email"}
           </label>
           {confirming ? (
-            <input key="code" ref={input} id="sign-in-code" className="code-input" name="code" type="text"
+            <TextField.Root size="3" key="code" ref={input} id="sign-in-code" className="code-input" name="code" type="text"
               value={code} placeholder="6-digit code" inputMode="numeric" autoComplete="one-time-code"
               aria-invalid={fieldError} aria-describedby={describedBy} required readOnly={!!pending}
-              onChange={(event) => { setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, codeLength)); clearFeedback(); }} />
+              onChange={(event) => { setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, codeLength)); clearFeedback(); }}>
+              <TextField.Slot><LockClosedIcon aria-hidden="true" /></TextField.Slot>
+            </TextField.Root>
           ) : (
-            <input key="email" ref={input} id="work-email" name="email" type="email" value={email}
+            <TextField.Root size="3" key="email" ref={input} id="work-email" name="email" type="email" value={email}
               placeholder="you@agency.com" autoComplete="username" maxLength={emailMaxLength}
               aria-invalid={fieldError} aria-describedby={describedBy} required readOnly={!!pending}
-              onChange={(event) => { setEmail(event.target.value); clearFeedback(); }} />
+              onChange={(event) => { setEmail(event.target.value); clearFeedback(); }}>
+              <TextField.Slot><EnvelopeClosedIcon aria-hidden="true" /></TextField.Slot>
+            </TextField.Root>
           )}
         </div>
-        {error && <p id="sign-in-feedback" className="notice notice-error" role="alert">{error}</p>}
-        <button className="button-primary" type="submit" disabled={!!pending}>
-          {(pending === "send" || pending === "verify") && <span className="spinner" aria-hidden="true" />}
+        {error && <Callout.Root id="sign-in-feedback" color="red" role="alert"><Callout.Icon><ExclamationTriangleIcon /></Callout.Icon><Callout.Text>{error}</Callout.Text></Callout.Root>}
+        <Button className="auth-submit" size="3" type="submit" disabled={!!pending || showSetupHelp}>
+          {(pending === "send" || pending === "verify") && <Spinner aria-hidden="true" />}
           {pending === "send" ? "Requesting code…" : pending === "verify" ? "Signing in…" : confirming ? "Sign in" : "Email me a code"}
-        </button>
+        </Button>
         {confirming && (
           <div className="code-actions">
-            <button className="button-text" type="button" onClick={changeEmail} disabled={!!pending}>Change email</button>
-            <button className="button-text" type="button" onClick={() => void sendCode(true)} disabled={!!pending || seconds > 0}>
+            <Button className="auth-secondary" color="gray" variant="ghost" type="button" onClick={changeEmail} disabled={!!pending}>Change email</Button>
+            <Button className="auth-secondary" color="gray" variant="ghost" type="button" onClick={() => void sendCode(true)} disabled={!!pending || seconds > 0}>
               {pending === "resend" ? "Requesting code…" : seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}
-            </button>
+            </Button>
           </div>
         )}
-        {resent && <p className="notice notice-success" role="status">Code requested. Check your inbox and spam folder.</p>}
+        {resent && <p className="notice notice-success" role="status">Code requested. Check {localInbox ? "Mailpit." : "your inbox and spam folder."}</p>}
       </form>
-      <p className="sign-in-help"><strong>Need access?</strong> Contact your agency administrator.</p>
+      {localInbox ? (
+        <p className="sign-in-help">Local codes appear in <a href={localInbox} target="_blank" rel="noreferrer">Mailpit<span className="sr-only"> (opens in a new tab)</span></a>.</p>
+      ) : (
+        <p className="sign-in-help">Need access? Contact your agency administrator.</p>
+      )}
     </section>
   );
 }

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Button, TextField } from "@radix-ui/themes";
+import { MagnifyingGlassIcon, ReaderIcon, PersonIcon } from "@radix-ui/react-icons";
 import { Brand } from "../auth/brand";
 import { matchesQuery, sampleInvoices } from "./sample-invoices";
 
 const pages = [
-  { label: "Invoice reviews", href: "/workspace", icon: "list" },
-  { label: "Account", href: "/workspace/account", icon: "account" },
+  { label: "Invoice reviews", href: "/workspace", Icon: ReaderIcon },
+  { label: "Account", href: "/workspace/account", Icon: PersonIcon },
 ] as const;
 
 const commands = [
@@ -70,9 +72,9 @@ export function WorkspaceNavigation() {
       <aside className="workspace-sidebar">
         <Brand />
         <nav aria-label="Workspace">
-          {pages.map(({ label, href, icon }) => (
+          {pages.map(({ label, href, Icon }) => (
             <Link key={href} href={href} aria-current={current?.href === href ? "page" : undefined}>
-              <span className={`workspace-glyph glyph-${icon}`} aria-hidden="true" />{label}
+              <Icon aria-hidden="true" />{label}
             </Link>
           ))}
         </nav>
@@ -82,10 +84,10 @@ export function WorkspaceNavigation() {
           {current?.href === "/workspace" ? <span>Workspace</span> : <Link href="/workspace">Workspace</Link>}
           {current && <><span aria-hidden="true">/</span><span aria-current="page">{current.label}</span></>}
         </nav>
-        <button type="button" className="button-secondary workspace-search-trigger" aria-label="Search workspace" aria-haspopup="dialog"
+        <Button size="3" variant="outline" color="gray" type="button" className="workspace-search-trigger" aria-label="Search workspace" aria-haspopup="dialog"
           aria-keyshortcuts="Control+k Meta+k" onClick={openSearch}>
-          <span className="search-glyph" aria-hidden="true" /><span>Search<span className="search-long-label"> workspace</span></span><kbd aria-hidden="true">Ctrl / ⌘ K</kbd>
-        </button>
+          <MagnifyingGlassIcon aria-hidden="true" /><span>Search<span className="search-long-label"> workspace</span></span><kbd aria-hidden="true">Ctrl / ⌘ K</kbd>
+        </Button>
       </header>
       <dialog className="workspace-dialog command-dialog" ref={dialog} aria-labelledby="command-title"
         onClose={() => { setQuery(""); setActive(0); }} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
@@ -94,7 +96,7 @@ export function WorkspaceNavigation() {
             <h2 id="command-title">Search workspace</h2>
             <button type="button" className="button-secondary" onClick={() => dialog.current?.close()}>Close</button>
           </div>
-          <input ref={input} className="workspace-input" role="combobox" aria-label="Search pages and sample invoices"
+          <TextField.Root size="3" ref={input} className="command-input" role="combobox" aria-label="Search pages and sample invoices"
             aria-controls="command-results" aria-expanded={results.length > 0} aria-autocomplete="list"
             aria-activedescendant={results[active] && `command-${active}`}
             placeholder="Search pages or invoice numbers" value={query}
