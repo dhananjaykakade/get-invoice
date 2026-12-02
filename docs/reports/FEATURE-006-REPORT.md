@@ -1,6 +1,6 @@
 # FEATURE-006 · LaTeX invoice designer
 
-Branch `feature/006-latex-invoice-designer`. Implementation commit recorded after the slice is committed.
+Status **Completed for local development**. Branch `feature/006-latex-invoice-designer`. Implementation commit `e9827b57b18731ebc8fb00099ea75783975e826b`.
 
 ## Reviewer workflow
 
@@ -28,7 +28,7 @@ SQL parameters, explicit membership checks and row policies protect tenant data.
 | `pnpm test` and `pnpm test:api` | Nine calculation, validation, tracker and authentication checks passed. The production health HTTP test passed. |
 | `pnpm test:db` | 18 pgTAP assertions passed, including real `invoice_app` membership boundaries, append-only history and direct browser-role denial. |
 | `pnpm test:ui` | 11 passed. The shared artifact API test is skipped on mobile and runs on desktop. Authenticated journeys exercise the designer, template operations, cross-agency access, retry, a concurrent replay and downloads. |
-| PDF inspection | Poppler parsed a one-page USD PDF and a seven-page KWD PDF. Extracted text confirms Unicode, wrapped content, literal TeX syntax, draft labels and amounts. Raster review checked the opening page and continuation table. |
+| PDF inspection | Poppler parsed a one-page USD PDF and a seven-page KWD PDF. Extracted text confirms Unicode, wrapped content, literal TeX syntax, draft labels and amounts. Raster review checked the opening page, continuation table and final totals page. |
 | `pnpm audit` | No known advisories returned for the npm lockfile. Debian packages were version-reviewed, without a separate image vulnerability scan. |
 
 - [Desktop editor](artifacts/feature-006/invoice-designer-desktop.png)
