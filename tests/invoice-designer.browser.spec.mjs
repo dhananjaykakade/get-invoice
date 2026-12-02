@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { unzipSync, strFromU8 } from "fflate";
@@ -131,6 +131,56 @@ test("the editor renders, validates and downloads an agency draft", async ({ pag
     page.once("dialog", (dialog) => dialog.accept());
     await history.getByRole("button", { name: "Open in editor" }).click();
     await expect(company).toHaveValue(exampleInvoice.company.name);
+
+    const picker = page.getByLabel("Invoice layout");
+    const selectLayout = async (layout) => {
+      await expect(rendered).toBeVisible({ timeout: 45_000 });
+      const previousImage = await rendered.getAttribute("src");
+      await picker.selectOption(layout);
+      await expect(rendered).not.toHaveAttribute("src", previousImage, { timeout: 45_000 });
+      await expect(page.getByLabel("Invoice number")).toHaveValue(exampleInvoice.number);
+    };
+    for (const [index, layout] of ["statement", "compact", "classic"].entries()) {
+      await selectLayout(layout);
+      if (layout === "statement") {
+        if (isMobile) await picker.scrollIntoViewIfNeeded();
+        else {
+          await page.locator(".designer-form").evaluate((form) => { form.scrollTop = 0; });
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
+        await page.screenshot({ path: testInfo.outputPath(`layout-picker-${testInfo.project.name}.png`), scale: "css" });
+      }
+      await preview.screenshot({ path: testInfo.outputPath(`${layout}-preview.png`), scale: "css" });
+      const version = index + 2;
+      await save.click();
+      await expect(page.getByText(`Draft version ${version} saved.`, { exact: false })).toBeVisible({ timeout: 45_000 });
+      const row = history.getByRole("listitem").filter({ hasText: `Version ${version}` });
+      const url = await row.getByRole("link", { name: "PDF", exact: true }).getAttribute("href");
+      const { pages, contents } = inspectPdf(await (await page.request.get(url)).body(), testInfo.outputPath(`${layout}-invoice.pdf`));
+      expect(pages).toBe(1);
+      expect(contents).toContain("Draft");
+      expect(contents).toContain("1,853.20");
+      if (layout === "statement") {
+        expect(contents).toContain("USD 1,853.20");
+        expect(contents.match(/Due date/g)).toHaveLength(1);
+      }
+      if (layout === "classic") expect(contents).toMatch(/From\s+Bill to/);
+    }
+    await page.getByText("Saved templates", { exact: true }).click();
+    await page.getByLabel("Template name").fill("Classic agency invoice");
+    await page.getByRole("button", { name: "Save as new" }).click();
+    await expect(page.getByText("Template changes saved.")).toBeVisible();
+    await picker.selectOption("ledger");
+    await page.getByLabel("Use template").selectOption({ label: "Classic agency invoice" });
+    await expect(picker).toHaveValue("classic");
+    const oldRow = history.getByRole("listitem").filter({ hasText: "Version 1" });
+    const oldPdf = await oldRow.getByRole("link", { name: "PDF", exact: true }).getAttribute("href");
+    expect((await (await page.request.get(oldPdf)).body()).equals(readFileSync(path))).toBe(true);
+    page.once("dialog", (dialog) => dialog.accept());
+    await oldRow.getByRole("button", { name: "Open in editor" }).click();
+    await expect(picker).toHaveValue("ledger");
+    await save.click();
+    await expect(page.getByText("Draft version 1 is already saved.", { exact: true })).toBeVisible({ timeout: 45_000 });
   } finally { await cleanup(userId); }
 });
 
@@ -213,6 +263,13 @@ test("LaTeX artifacts are immutable, private, multipage and idempotent", async (
     await expect(preview.getByRole("img", { name: `Rendered invoice, page 2 of ${pages}` })).toBeVisible();
     await preview.getByRole("button", { name: "Previous" }).click();
     await expect(preview.getByRole("button", { name: "Previous" })).toBeDisabled();
+
+    const compact = await readJson(await post("generate", { invoice: { ...invoice, settings: { ...invoice.settings, layout: "compact" } } }), 201);
+    const compactResponse = await page.request.get(`${url(`version/${compact.id}`)}&format=pdf`);
+    const compactPdf = inspectPdf(await compactResponse.body(), testInfo.outputPath("compact-multipage-kwd.pdf"));
+    expect(compactPdf.pages).toBeGreaterThan(1);
+    expect(compactPdf.pages).toBeLessThan(pages);
+    expect(compactPdf.contents).toContain("38. Long description");
   } finally {
     await strangerContext.close();
     await cleanup(stranger);

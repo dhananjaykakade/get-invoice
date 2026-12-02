@@ -4,7 +4,9 @@ import { strToU8, zipSync } from "fflate";
 import type { Invoice } from "./domain";
 import { invoiceLatex } from "./latex";
 
-export const rendererRevision = "xelatex-2";
+export function rendererRevision(layout: Invoice["settings"]["layout"]) {
+  return layout === "ledger" || layout === "letterhead" ? "xelatex-2" : "xelatex-3";
+}
 const imageName = "invoice-compliance-renderer:1";
 const maxOutput = 22_000_000;
 let active = 0;

@@ -66,6 +66,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | PACK-10 | Generate submission packets | P1 | NOT STARTED | CHECK-09 | Scoped export includes original evidence, summary and revision manifest. |
 | OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
 | DRAFT-12 | Compile and preserve LaTeX invoice drafts | P1 | COMPLETED | DB-02, API-01 | Tenant-scoped templates, draft policy checks, isolated rendering, immutable versions and private PDF, TeX and ZIP downloads. |
+| DRAFT-13 | Add Statement, Compact and Classic invoice layouts | P1 | COMPLETED | DRAFT-12, WEB-06 | Each layout previews, exports and can be saved as an agency template. Existing draft versions retain their files. |
 
 ## Automated testing
 

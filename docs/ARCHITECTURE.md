@@ -34,6 +34,8 @@ Shared styles live in `src/app/globals.css` and the workspace components use `sr
 
 Structured invoice input flows through the domain validator, minor-unit totals, the controlled TeX template and the restricted XeLaTeX container. Poppler checks the PDF and produces preview pages. An authenticated save writes the invoice version, input, totals, policy reference, findings, PDF, TeX, ZIP and audit event in one PostgreSQL transaction. The private [database contract](DATABASE.md) covers tenant policies and content-based idempotency. The [invoice API](API.md) describes the operations and bounds.
 
+Invoice layouts share the same line items, amount formatting and payment sections. The validated layout selects the generated heading and spacing. Rendering revisions are scoped to layouts, so adding Statement, Compact and Classic preserves repeat-save behavior for existing Ledger and Letterhead drafts.
+
 ## Planned application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculate, evaluate, invoiceSchema, visibleTotals } from "../src/modules/invoices/domain.ts";
+import { calculate, evaluate, invoiceSchema, layouts, templateSchema, visibleTotals } from "../src/modules/invoices/domain.ts";
 import { exampleInvoice } from "./fixtures/invoice-data.mjs";
 
 test("rounds each line in currency minor units before computing discounts and taxes", () => {
@@ -28,4 +28,13 @@ test("reports client PO, hours and evidence without changing invoice data", () =
   assert.equal(draft.lines[0].quantity, "12.5");
   assert.equal(draft.approvedHours, "11.5");
   assert.equal(evaluate({ ...draft, evidence: ["signed scope"] }, { poRequired: false, compareHours: false, documents: ["Signed scope"] })[0].code, "EVIDENCE_UNVERIFIED");
+});
+
+test("invoices and agency templates accept the same controlled layouts", () => {
+  for (const layout of [...layouts, "custom-tex"]) {
+    const settings = { ...exampleInvoice.settings, layout };
+    const allowed = layout !== "custom-tex";
+    assert.equal(invoiceSchema.safeParse({ ...exampleInvoice, settings }).success, allowed);
+    assert.equal(templateSchema.safeParse({ name: "Agency design", company: exampleInvoice.company, settings }).success, allowed);
+  }
 });

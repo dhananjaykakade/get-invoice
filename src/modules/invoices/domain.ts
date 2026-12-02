@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const currencies = { USD: 2, EUR: 2, GBP: 2, INR: 2, CAD: 2, AUD: 2, JPY: 0, KWD: 3 } as const;
 export type Currency = keyof typeof currencies;
-export const layouts = ["ledger", "letterhead"] as const;
+export const layouts = ["ledger", "letterhead", "statement", "compact", "classic"] as const;
 export const fonts = ["sans", "serif"] as const;
 export const assetNames = ["logo", "signature", "stamp"] as const;
 export const maxLines = 64;

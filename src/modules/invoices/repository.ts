@@ -161,7 +161,8 @@ export function generateDraft(tenant: Tenant, invoice: Invoice) {
     await requireMembership(db, tenant);
     await agencyLock(db, tenant.agency, "versions");
     const rule = await currentRule(db, tenant.agency, invoice);
-    const hash = createHash("sha256").update(JSON.stringify([rendererRevision, invoice, rule?.version ?? null])).digest("hex");
+    const revision = rendererRevision(invoice.settings.layout);
+    const hash = createHash("sha256").update(JSON.stringify([revision, invoice, rule?.version ?? null])).digest("hex");
     const { rows: existing } = await db.query<{ id: string; version: number }>("select id,version from versions where agency_id=$1 and content_hash=$2", [tenant.agency,hash]);
     if (existing[0]) return { ...existing[0], reused: true };
 
@@ -177,7 +178,7 @@ export function generateDraft(tenant: Tenant, invoice: Invoice) {
       (agency_id,invoice_id,actor_id,version,content_hash,renderer_revision,client_key,rule_version,snapshot,pdf,tex,source_zip)
       select $1,$2,$3,coalesce(max(version),0)+1,$4,$5,$6,$7,$8,$9,$10,$11
       from versions where agency_id=$1 and invoice_id=$2 returning id,version`,
-    [tenant.agency,invoiceId,tenant.actor,hash,rendererRevision,rule?.client_key ?? null,rule?.version ?? null,snapshot,rendered.pdf,rendered.tex,rendered.zip]);
+    [tenant.agency,invoiceId,tenant.actor,hash,revision,rule?.client_key ?? null,rule?.version ?? null,snapshot,rendered.pdf,rendered.tex,rendered.zip]);
     await event(db, tenant, "draft.generated", result.rows[0].id);
     return { ...result.rows[0], reused: false };
   });

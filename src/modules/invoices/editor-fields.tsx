@@ -2,7 +2,15 @@
 
 import { Button, TextArea, TextField } from "@radix-ui/themes";
 import { useId, type ReactNode } from "react";
-import { assetNames, currencies, emptyLine, maxLines, type Invoice } from "./domain";
+import { assetNames, currencies, emptyLine, layouts, maxLines, type Invoice } from "./domain";
+
+const layoutOptions = {
+  ledger: { label: "Ledger", description: "Standard billing layout with a ruled header." },
+  letterhead: { label: "Letterhead", description: "An accent rule above your company details." },
+  statement: { label: "Statement", description: "Shows the balance and due date above the line items." },
+  compact: { label: "Compact", description: "Tighter spacing leaves more room for long line-item lists." },
+  classic: { label: "Classic", description: "Centered title with sender and client addresses side by side." },
+} satisfies Record<Invoice["settings"]["layout"], { label: string; description: string }>;
 
 export function Field({ label, value, change, type = "text", numeric = false, multiline = false }: {
   label: string; value: string; change: (value: string) => void; type?: "text" | "date" | "email"; numeric?: boolean; multiline?: boolean;
@@ -25,6 +33,7 @@ export function Section({ title, expanded, children }: { title: string; expanded
 export function InvoiceFields({ invoice, update, fail, totals }: {
   invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[];
 }) {
+  const layoutHint = useId();
   function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: { type?: "date"; multiline?: boolean; numeric?: boolean }) {
     return <Field label={label} value={invoice[key]} change={(value) => update({ [key]: value })} {...options} />;
   }
@@ -53,7 +62,7 @@ export function InvoiceFields({ invoice, update, fail, totals }: {
 
   return <>
     <Section title="Invoice details" expanded>
-      <div className="designer-pair">
+      <div className="designer-pair designer-invoice-fields">
         {field("number", "Invoice number")}
         <label className="designer-field">Currency
           <select value={invoice.currency} onChange={(e) => update({ currency: e.target.value as Invoice["currency"] })}>
@@ -64,8 +73,16 @@ export function InvoiceFields({ invoice, update, fail, totals }: {
         {field("dueDate", "Due date", { type: "date" })}
         {field("period", "Billing period")}
         {field("purchaseOrder", "Purchase order")}
+        {field("terms", "Payment terms")}
+        <div>
+          <label className="designer-field">Invoice layout
+            <select aria-describedby={layoutHint} value={invoice.settings.layout} onChange={(e) => update({ settings: { ...invoice.settings, layout: e.target.value as Invoice["settings"]["layout"] } })}>
+              {layouts.map((layout) => <option key={layout} value={layout}>{layoutOptions[layout].label}</option>)}
+            </select>
+          </label>
+          <p id={layoutHint} className="designer-muted">{layoutOptions[invoice.settings.layout].description}</p>
+        </div>
       </div>
-      {field("terms", "Payment terms")}
     </Section>
     <Section title="Company and client" expanded>
       <Field label="Company name" value={invoice.company.name} change={(name) => update({ company: { ...invoice.company, name } })} />
@@ -99,14 +116,9 @@ export function InvoiceFields({ invoice, update, fail, totals }: {
       </div>
     </Section>
     <Section title="Branding and authorization">
-      <div className="designer-pair">
-        <label className="designer-field">Layout<select value={invoice.settings.layout} onChange={(e) => update({ settings: { ...invoice.settings, layout: e.target.value as Invoice["settings"]["layout"] } })}>
-          <option value="ledger">Ledger</option><option value="letterhead">Letterhead</option>
-        </select></label>
-        <label className="designer-field">Typography<select value={invoice.settings.font} onChange={(e) => update({ settings: { ...invoice.settings, font: e.target.value as Invoice["settings"]["font"] } })}>
-          <option value="sans">Noto Sans</option><option value="serif">Noto Serif</option>
-        </select></label>
-      </div>
+      <label className="designer-field">Typography<select value={invoice.settings.font} onChange={(e) => update({ settings: { ...invoice.settings, font: e.target.value as Invoice["settings"]["font"] } })}>
+        <option value="sans">Noto Sans</option><option value="serif">Noto Serif</option>
+      </select></label>
       <div className="designer-pair">
         {([ ["primary", "Primary color"], ["secondary", "Secondary color"] ] as const).map(([key, label]) => <label key={key} className="designer-field">{label}
           <input type="color" value={invoice.settings[key]} onChange={(e) => update({ settings: { ...invoice.settings, [key]: e.target.value } })} />
