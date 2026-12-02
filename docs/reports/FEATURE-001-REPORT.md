@@ -1,6 +1,6 @@
 # FEATURE-001 · Project initialization
 
-**Status:** Completed for local development. **Branch:** feature/001-project-initialization. **Implementation commit:** recorded below after the initial commit.
+**Status:** Completed for local development. **Branch:** feature/001-project-initialization. **Implementation commit:** 78729412f46b9f04cc1a771ab23ded8ba03131c6.
 
 ## Outcome and workflows
 
