@@ -1,6 +1,6 @@
 # FEATURE-003 · Workspace UI
 
-**Status** Completed for local development. **Branch** `feature/003-workspace-ui`. **Implementation commit** Recorded in the follow-up commit.
+**Status** Completed for local development. **Branch** `feature/003-workspace-ui`. **Implementation commit** `649b5bf21c1c5c5e892e5d34d207619f2de9ba25`.
 
 ## Delivered workflow
 
