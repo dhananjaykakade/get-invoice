@@ -2,7 +2,7 @@
 
 ## Product and boundary
 
-Agencies check invoices against each client's billing rules and supporting evidence before submission. Preserve original invoices and approved hours. Explain each discrepancy and distinguish warnings from blockers. Human correction, revalidation and export must leave a traceable history. The current implementation is the foundation described in README.md.
+Agencies check invoices against each client's billing rules and supporting evidence before submission. Preserve original invoices and approved hours. Explain each discrepancy and distinguish warnings from blockers. Human correction, revalidation and export must leave a traceable history. See README.md for the implemented foundation and authentication workflow.
 
 ## Recover context and plan
 

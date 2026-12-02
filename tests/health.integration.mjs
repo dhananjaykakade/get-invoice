@@ -26,7 +26,7 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   const id = "invoice-test-" + randomUUID();
   const socket = process.platform === "win32" ? "\\\\.\\pipe\\" + id : join(tmpdir(), id + ".sock");
   const child = fork(new URL("./fixtures/production-http.mjs", import.meta.url), [socket], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", SUPABASE_PUBLISHABLE_KEY: "" },
   });
   const closed = once(child, "exit");
   t.after(async () => { child.kill(); await closed; });
@@ -39,4 +39,10 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   assert.deepEqual(JSON.parse(result.body), { status: "ok" });
   assert.equal((await request(socket, "POST", "/api/health")).status, 405);
   assert.equal((await request(socket, "GET", "/_next/image?url=%2Flogo.png&w=64&q=75")).status, 404);
+  const unavailable = await request(socket, "POST", "/api/auth/code");
+  assert.equal(unavailable.status, 503);
+  assert.match(unavailable.headers["cache-control"], /no-store/);
+  assert.deepEqual(JSON.parse(unavailable.body), {
+    error: { code: "AUTH_UNAVAILABLE", requestId: unavailable.headers["x-request-id"] },
+  });
 });

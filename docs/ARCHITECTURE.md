@@ -2,7 +2,21 @@
 
 ## Implemented foundation
 
-One Next.js App Router application uses strict TypeScript and the Node runtime. GET /api/health returns HTTP 200, JSON {"status":"ok"} and Cache-Control: no-store. A successful request shows that the process can serve HTTP. Unsupported writes receive 405. This public route accepts no billing inputs and requires no secrets. There are currently no application screens, integrations or database migrations.
+One Next.js App Router application uses strict TypeScript and the Node runtime. `GET /api/health` returns HTTP 200, JSON `{"status":"ok"}` and `Cache-Control: no-store`. Unsupported writes receive 405. This process probe accepts no billing inputs and runs independently of Supabase Auth.
+
+## Implemented authentication
+
+`/` leads to `/workspace`. The workspace checks the user against the Auth server and redirects signed-out visitors to `/sign-in`. The sign-in and sign-out controls call same-origin JSON route handlers. A Next.js proxy scoped to `/workspace` allows the Supabase SSR client to rotate session cookies and pass the updated cookies to the server render. The workspace verifies the user independently of the proxy. Auth and workspace responses bypass shared caches.
+
+Supabase Auth owns user IDs, unique email identities, OTPs and sessions in PostgreSQL. The pinned local CLI initializes the provider schema. `supabase/config.toml` and the versioned email template enable email-provider access for provisioned accounts, disable public signup and direct mail to Mailpit. The app holds no separate identity table. Local tests exercise `anon` and `authenticated` PostgreSQL roles and provision disposable accounts through the local admin API. The deployed app only requires the publishable API key.
+
+| HTTP endpoint | Request and response |
+| --- | --- |
+| `POST /api/auth/code` | `{ email }` → `202` and `{ resendAfterSeconds: 60 }`. Provisioned addresses, unknown addresses and per-address cooldown share this response. |
+| `POST /api/auth/verify` | `{ email, code }` → `200`, `{ ok: true }` and HTTP-only session cookies. Invalid, expired and reused codes return `401 INVALID_CODE`. |
+| `POST /api/auth/sign-out` | `{}` → `200` and `{ ok: true }`. Revokes the current session’s refresh token and expires its local cookies. Safe to repeat after sign-out. |
+
+The adapter caps JSON bodies at 2,048 bytes and matches the browser `Origin` against configured `APP_ORIGIN`. Error payloads use `error.code` and `error.requestId`, with the request ID also returned in `X-Request-Id`. Rejected origins receive `403`, malformed input receives `400`, oversized bodies receive `413`, unsupported media receives `415`, and global throttling or service unavailability returns `429` or `503`. The SDK uses host-only, same-site cookies and `Secure` with HTTPS. Operator and database credentials stay outside Next.js. Supabase owns rate limits and verification expiry.
 
 ## Planned application boundary
 
@@ -10,7 +24,7 @@ Use Server Components for agency views and Client Components only for interactio
 
 ## Identity and data model
 
-Use managed Supabase Auth with server-verified sessions and PostgreSQL. Memberships associate a user with an agency and role. An owner manages settings and membership. A billing member prepares and reviews submissions. Document a permission matrix before implementing role-dependent actions. A selected agency ID from the client requires a membership check. Database RLS provides an independent boundary. Use user-scoped connections for request traffic. Test RLS under the actual application identity, not a database owner.
+Build agency memberships on top of verified Supabase user IDs. Memberships associate a user with an agency and role. An owner manages settings and membership. A billing member prepares and reviews submissions. Document a permission matrix before implementing role-dependent actions. A selected agency ID from the client requires a membership check. Database RLS provides an independent boundary. Use user-scoped connections for request traffic. Test RLS under the actual application identity, not a database owner.
 
 Planned entities are agencies, memberships, clients, versioned billing requirements, invoices and lines, source documents, approved time entries, validation runs and issues, submission packets and audit events. Scope tenant-owned records by agency_id. Carry agency_id into compound references to prevent cross-tenant joins on write. Store amounts with currency and exact precision. Record timesheet precision and approval provenance. Unknown approval or ambiguous project mappings create issues for review.
 

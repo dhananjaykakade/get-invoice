@@ -1,0 +1,52 @@
+project_id = "invoice-compliance-saas"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = false
+
+[realtime]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# The local CLI uses this field to enable the email provider. The global signup setting above controls registration.
+enable_signup = true
+enable_confirmations = true
+max_frequency = "1m"
+otp_length = 6
+otp_expiry = 600
+
+[auth.rate_limit]
+email_sent = 30
+
+[auth.email.template.magic_link]
+subject = "Your Invoice Compliance sign-in code"
+content_path = "./supabase/templates/sign-in.html"

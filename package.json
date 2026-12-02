@@ -8,21 +8,33 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:account": "node --experimental-strip-types scripts/provision-local-account.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/tracker.test.mjs",
-    "test:api": "node --test tests/health.integration.mjs"
+    "test": "node --experimental-strip-types --test tests/tracker.test.mjs tests/auth-validation.test.mjs",
+    "test:api": "node --test tests/health.integration.mjs",
+    "test:ui": "playwright test",
+    "test:db": "pnpm --package=supabase@2.108.0 dlx supabase test db",
+    "supabase": "pnpm --package=supabase@2.108.0 dlx supabase"
   },
   "dependencies": {
-    "next": "16.3.6",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@playwright/test": "1.65.2",
     "@types/node": "20.19.43",
     "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.3"
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss>source-map-js": "1.2.2"
+    }
   }
 }

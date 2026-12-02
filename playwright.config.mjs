@@ -1,0 +1,27 @@
+import { defineConfig, devices } from "@playwright/test";
+import { getLocalSupabase } from "./scripts/local-supabase.mjs";
+
+const stack = getLocalSupabase();
+const origin = "http://127.0.0.1:3003";
+
+export default defineConfig({
+  testDir: "./tests",
+  testMatch: "auth.browser.spec.mjs",
+  outputDir: "test-results/auth",
+  workers: 1,
+  use: { baseURL: origin, trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 960 } } },
+    { name: "mobile", use: { ...devices["iPhone 13"], browserName: "chromium", reducedMotion: "reduce" } },
+  ],
+  webServer: {
+    command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3003",
+    url: `${origin}/api/health`,
+    env: {
+      APP_ORIGIN: origin,
+      SUPABASE_URL: stack.API_URL,
+      SUPABASE_PUBLISHABLE_KEY: stack.PUBLISHABLE_KEY,
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
+  },
+});

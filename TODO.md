@@ -1,6 +1,6 @@
 # Execution tracker
 
-P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimization. Dependencies identify predecessor tasks. Feature 002 requires owner approval before work begins.
+P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimization. Dependencies identify predecessor tasks.
 
 ## Project initialization
 
@@ -19,33 +19,33 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| INF-01 | Configure local Supabase test project | P0 | NOT STARTED | INIT-02 | Local project resets from migrations without production credentials. |
+| INF-01 | Configure local Supabase test project | P0 | COMPLETED | INIT-02 | Local project resets the versioned provider schema without production credentials. |
 | INF-02 | Run required checks in CI | P1 | NOT STARTED | INIT-02 | Clean checkout builds and tests with the lockfile. |
 
 ## Database
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DB-01 | Version foundational identity schema | P0 | NOT STARTED | INF-01 | Schema replays from empty state and checks unique identities. |
+| DB-01 | Version foundational identity schema | P0 | COMPLETED | INF-01 | Auth schema replays using the pinned local stack and checks unique identities and restricted access. |
 | DB-02 | Add agencies and tenant memberships | P0 | NOT STARTED | DB-01 | Tenant constraints and policies reject cross-agency reads and writes. |
 
 ## Authentication
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| AUTH-02 | FEATURE-002 verified sessions | P0 | NOT STARTED | DB-01 | Sign-in and sign-out work, invalid or expired sessions fail, and protected operations require identity. |
+| AUTH-02 | FEATURE-002 verified sessions | P0 | COMPLETED | DB-01 | Sign-in and sign-out work, invalid or expired sessions fail, and protected operations require identity. |
 
 ## Backend
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| API-01 | Implement validated request and error boundary | P0 | NOT STARTED | AUTH-02 | Malformed inputs and unauthorized requests produce stable errors and redacted logs. |
+| API-01 | Implement validated request and error boundary | P0 | COMPLETED | AUTH-02 | Malformed inputs and unauthorized requests produce stable errors and redacted logs. |
 
 ## Frontend
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | NOT STARTED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
+| WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | COMPLETED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
 
 ## Core functionality
 
@@ -72,13 +72,13 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| UI-01 | Run Playwright at first product screen | P0 | NOT STARTED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
+| UI-01 | Run Playwright at first product screen | P0 | COMPLETED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
 
 ## Security
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| SEC-01 | Upgrade Next to a patched release and audit dependencies online | P0 | NOT STARTED | INIT-02 | Review pinned dependency advisories and record remediation before deployment. |
+| SEC-01 | Upgrade Next to a patched release and audit dependencies online | P0 | COMPLETED | INIT-02 | Review pinned dependency advisories and record remediation before deployment. |
 | SEC-02 | Review pilot security controls | P0 | NOT STARTED | TEST-02, PACK-10 | Verify CSRF, authorization, upload limits, redaction and signed object access. |
 
 ## Deployment

@@ -1,17 +1,26 @@
 # Invoice Compliance SaaS
 
-This project will help small service agencies check invoice hours, purchase orders and supporting documents against each client's submission requirements. FEATURE-001 establishes the repository and a runnable Next.js + TypeScript foundation.
+Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. The current application provides email-code sign-in and a protected workspace entry screen for provisioned accounts.
 
 ## Run locally
 
-Use Node 22.12 or later and pnpm 10.15.1. Run these commands inside invoice-compliance-saas. The foundation needs no environment variables or external services.
+Use Node 22.12 or later, pnpm 10.15.1 and a running Docker engine. From the project root, install dependencies, start the local identity stack and provision a synthetic account.
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm run supabase start
+pnpm dev:account billing@example.com
+```
+
+Copy `.env.example` to `.env.local` and set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key that `pnpm run supabase status` displays. Keep the origin in that file identical to the browser URL. Then start Next.js.
+
+```sh
 pnpm dev
 ```
 
-Open http://localhost:3000/api/health for the JSON liveness response. The first customer-facing screen belongs to FEATURE-002. On a Windows environment that disallows dependency symlinks, pnpm supports a hoisted install via the npm_config_node_linker=hoisted environment setting.
+Open `http://localhost:3000/sign-in`, request a code for `billing@example.com` and read it in Mailpit at `http://127.0.0.1:54324`. The liveness response at `/api/health` also works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.
+
+On Windows, set `npm_config_node_linker=hoisted` if your environment disallows dependency symlinks. If Docker Desktop is running the Linux engine and commands use another context, set `DOCKER_CONTEXT=desktop-linux` for the session.
 
 ## Verify a checkout
 
@@ -20,9 +29,13 @@ pnpm typecheck
 pnpm test
 pnpm build
 pnpm test:api
+pnpm test:db
+pnpm exec playwright install chromium
+pnpm test:ui
+pnpm audit
 ```
 
-The API test starts and stops a production Next server. Build before running it. Use pnpm start to run the production build yourself.
+Run the API and UI checks after building. Keep the local Supabase stack running for `test:db` and `test:ui`. Playwright launches a production Next server on port 3003, creates synthetic identities and reads Mailpit. Its screenshots are written under `test-results/auth`. Use `pnpm start` to serve the production build yourself.
 
 ## Continue development
 
@@ -31,6 +44,4 @@ The API test starts and stops a production Next server. Build before running it.
 - [Architecture](docs/ARCHITECTURE.md) documents the current API and proposed data boundaries.
 - [Decisions](docs/DECISIONS.md) explains the stack and trade-offs.
 - [Initialization plan](docs/plans/FEATURE-001.md) and [implementation report](docs/reports/FEATURE-001-REPORT.md) capture the milestone.
-- [Tests](tests/) cover the tracker and production HTTP behavior. Add database integration and browser coverage with their first applicable features.
-
-Development is paused after initialization pending approval for FEATURE-002.
+- [Authentication plan](docs/plans/FEATURE-002.md) and [implementation report](docs/reports/FEATURE-002-REPORT.md) cover the sign-in flow.
