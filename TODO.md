@@ -1,0 +1,94 @@
+# Execution tracker
+
+P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimization. Dependencies identify predecessor tasks. Feature 002 requires owner approval before work begins.
+
+## Project initialization
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| INIT-01 | Inspect workspace and Git state | P0 | COMPLETED | — | Inspection is recorded in the feature plan. |
+| INIT-02 | Create foundation and handoff | P0 | COMPLETED | INIT-01 | Build, type checks, tracker and HTTP tests pass and report records results. |
+
+## Architecture
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| ARCH-01 | Choose system and data boundaries | P0 | COMPLETED | INIT-01 | Architecture and decisions cover isolation, exact arithmetic and integrations. |
+
+## Infrastructure
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| INF-01 | Configure local Supabase test project | P0 | NOT STARTED | INIT-02 | Local project resets from migrations without production credentials. |
+| INF-02 | Run required checks in CI | P1 | NOT STARTED | INIT-02 | Clean checkout builds and tests with the lockfile. |
+
+## Database
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| DB-01 | Version foundational identity schema | P0 | NOT STARTED | INF-01 | Schema replays from empty state and checks unique identities. |
+| DB-02 | Add agencies and tenant memberships | P0 | NOT STARTED | DB-01 | Tenant constraints and policies reject cross-agency reads and writes. |
+
+## Authentication
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| AUTH-02 | FEATURE-002 verified sessions | P0 | NOT STARTED | DB-01 | Sign-in and sign-out work, invalid or expired sessions fail, and protected operations require identity. |
+
+## Backend
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| API-01 | Implement validated request and error boundary | P0 | NOT STARTED | AUTH-02 | Malformed inputs and unauthorized requests produce stable errors and redacted logs. |
+
+## Frontend
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | NOT STARTED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
+
+## Core functionality
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| AGENCY-03 | FEATURE-003 agency management | P0 | NOT STARTED | AUTH-02, DB-02 | Owners manage agency settings and unauthorized members are denied. |
+| CLIENT-04 | FEATURE-004 client management | P0 | NOT STARTED | AGENCY-03 | Agency can create, edit and list only its clients. |
+| RULE-05 | FEATURE-005 client requirements | P0 | NOT STARTED | CLIENT-04 | Version PO, field and attachment rules by client. |
+| INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
+| TIME-07 | Import approved timesheet CSVs | P0 | NOT STARTED | CLIENT-04 | Validate rows, flag ambiguous mappings and deduplicate retries. |
+| REC-08 | Reconcile invoice lines and time | P0 | NOT STARTED | INV-06, TIME-07 | Explain mismatched hours, rates and amounts using exact units. |
+| CHECK-09 | Evaluate client submission readiness | P0 | NOT STARTED | RULE-05, REC-08 | Expose PO and document failures, warnings, resolution and run history. |
+| PACK-10 | Generate submission packets | P1 | NOT STARTED | CHECK-09 | Scoped export includes original evidence, summary and revision manifest. |
+| OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
+
+## Automated testing
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| TEST-01 | Establish foundation checks | P0 | COMPLETED | INIT-01 | Tracker integrity and live health contract pass, including negative cases. |
+| TEST-02 | Exercise tenant access against real PostgreSQL | P0 | NOT STARTED | DB-02 | Two-tenant tests cover list, get, insert, update, delete and foreign references. |
+
+## UI testing
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| UI-01 | Run Playwright at first product screen | P0 | NOT STARTED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
+
+## Security
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| SEC-01 | Upgrade Next to a patched release and audit dependencies online | P0 | NOT STARTED | INIT-02 | Review pinned dependency advisories and record remediation before deployment. |
+| SEC-02 | Review pilot security controls | P0 | NOT STARTED | TEST-02, PACK-10 | Verify CSRF, authorization, upload limits, redaction and signed object access. |
+
+## Deployment
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| DEP-01 | Prepare staging and pilot release | P1 | NOT STARTED | SEC-01, SEC-02, INF-02 | Staging passes smoke, restore and rollback checks; configure monitoring. |
+
+## Technical debt
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| DEBT-01 | Benchmark large document imports | P2 | NOT STARTED | INV-06, TIME-07 | Measure size and duration limits; decide whether background work is needed. |
