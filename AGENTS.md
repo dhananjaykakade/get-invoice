@@ -24,6 +24,8 @@ Version migrations in source. Use transactions for related writes, tenant-scoped
 
 ## Frontend design and interaction
 
+Read the [root design guide](DESIGN.md) before changing a frontend screen. Use its installed reference for pattern research and the project design system for implementation.
+
 Before a major screen, document the reviewer workflow, primary action, researched patterns, reused components and significant decisions in its feature plan. Review existing tokens first. For external components, inspect implementation, compatibility, dependencies, accessibility, performance and licensing before adopting them. Check the actual integration instructions for this environment. Record what was configured and verified, with versions and dependencies where applicable. Use [the shared design system](docs/DESIGN.md).
 
 Start with the agency's workflow. Identify the decision the user needs to make, give each screen one clear primary action and lower the emphasis on secondary actions. Reuse established components and patterns. Align content for scanning and reading, with a consistent headline hierarchy and specific labels. Use persistent navigation and breadcrumbs when the route hierarchy warrants them. In a workspace with enough destinations or actions to justify it, provide a searchable command palette and show useful keyboard shortcuts where they apply.
