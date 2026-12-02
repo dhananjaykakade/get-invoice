@@ -11,6 +11,17 @@
   --blue-hover: #193f87;
   --focus: #3069ce;
   --radius: 8px;
+  --radius-lg: 12px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --control-height: 44px;
+  --transition-ui: 140ms ease;
   font-family: Aptos, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -21,7 +32,7 @@ body { margin: 0; }
 h1, h2, p, figure, dl, dd { margin: 0; }
 button, input { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 h1, h2 {
   font-family: "Aptos Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -150,16 +161,12 @@ h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; }
 .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.workspace { min-height: 100svh; }
-.workspace-header { color: var(--ink); background: var(--surface); border-bottom: 1px solid var(--line); padding: max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 16px max(24px, env(safe-area-inset-left)); }
-.workspace-header .brand, .workspace-content { max-width: 1040px; margin-inline: auto; }
-.workspace-main { padding: clamp(48px, 8vw, 88px) max(24px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
 .workspace-action { margin-top: 24px; }
 .workspace-controls .notice { margin-top: 24px; max-width: 392px; }
 .skeleton { background: #e1e7ef; border-radius: var(--radius); animation: pulse 1.4s ease-in-out infinite alternate; }
 .skeleton-title { width: min(280px, 85%); height: 40px; }
 .skeleton-line { margin-top: 16px; width: min(232px, 70%); height: 20px; }
-.skeleton-button { margin-top: 24px; width: 104px; height: 48px; }
+.skeleton-queue { margin-top: var(--space-8); width: 100%; height: 280px; }
 @keyframes pulse { to { opacity: 0.55; } }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 

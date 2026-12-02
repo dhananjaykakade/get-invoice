@@ -1,6 +1,6 @@
 # Invoice Compliance SaaS
 
-Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. The current application provides email-code sign-in and a protected workspace entry screen for provisioned accounts.
+Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. Provisioned accounts can sign in with an email code, explore a sample invoice review queue and manage their session from Account.
 
 ## Run locally
 
@@ -45,3 +45,4 @@ Run the API and UI checks after building. Keep the local Supabase stack running 
 - [Decisions](docs/DECISIONS.md) explains the stack and trade-offs.
 - [Initialization plan](docs/plans/FEATURE-001.md) and [implementation report](docs/reports/FEATURE-001-REPORT.md) capture the milestone.
 - [Authentication plan](docs/plans/FEATURE-002.md) and [implementation report](docs/reports/FEATURE-002-REPORT.md) cover the sign-in flow.
+- [Design system](docs/DESIGN.md) and [workspace UI report](docs/reports/FEATURE-003-REPORT.md) cover the invoice review interface and its browser verification.

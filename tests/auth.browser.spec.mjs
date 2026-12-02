@@ -106,7 +106,9 @@ test("keyboard and touch users can sign in and sign out with a real emailed code
 
     await field.fill(code);
     await field.press("Enter");
-    await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Invoice reviews" })).toBeVisible();
+    await page.getByRole("link", { name: "Account", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     const cookies = (await context.cookies()).filter(({ name }) => name.startsWith("invoice-session"));
     expect(cookies.length).toBeGreaterThan(0);
@@ -123,11 +125,86 @@ test("keyboard and touch users can sign in and sign out with a real emailed code
     expect((await context.cookies()).some(({ name }) => name.startsWith("invoice-session"))).toBe(false);
     await page.goto("/workspace");
     await expect(page).toHaveURL(/\/sign-in$/);
+    await page.goto("/workspace/account");
+    await expect(page).toHaveURL(/\/sign-in$/);
     await context.addCookies(expiredSession(cookies));
     await page.goto("/workspace");
     await expect(page).toHaveURL(/\/sign-in$/);
   } finally {
     releaseRequest();
+    await admin.auth.admin.deleteUser(user.id);
+  }
+});
+
+test("the sample review workspace supports search, filters, and accessible dialogs", async ({ page, isMobile, baseURL }, testInfo) => {
+  const email = syntheticEmail();
+  const user = await provision(email);
+  const headers = { Origin: baseURL };
+  try {
+    expect((await page.request.post("/api/auth/code", { headers, data: { email } })).status()).toBe(202);
+    const code = await codeFromMail(email);
+    expect((await page.request.post("/api/auth/verify", { headers, data: { email, code } })).status()).toBe(200);
+
+    await page.goto("/workspace");
+    await expect(page.getByText("Sample data", { exact: true })).toBeVisible();
+    const queue = page.getByRole("region", { name: "Review queue" });
+    await expect(queue.getByRole("status")).toHaveText("5 of 5 sample invoices");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("review-queue.png"), scale: "css", fullPage: true });
+    const sheet = page.getByRole("dialog", { name: "Northstar Studio" });
+    await page.getByRole("button", { name: "Open sample review" }).click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+
+    await queue.getByRole("button", { name: "Blocked 2" }).click();
+    await expect(queue.getByRole("status")).toHaveText("2 of 5 sample invoices");
+    const input = queue.getByRole("searchbox", { name: "Search invoices" });
+    await input.fill("Meridian");
+    await expect(queue.getByRole("heading", { name: "No matching invoices" })).toBeVisible();
+    await queue.getByRole("button", { name: "Clear filters" }).click();
+    await expect(input).toBeFocused();
+    await expect(queue.getByRole("status")).toHaveText("5 of 5 sample invoices");
+    await input.fill("1048 northstar");
+    const row = queue.getByRole("button", { name: /Review INV-1048/ });
+    await expect(queue.getByRole("status")).toHaveText("1 of 5 sample invoices");
+    if (isMobile) await row.tap(); else await row.press("Enter");
+
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(sheet.getByText("152.00 h", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("160.00 h", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Blocker", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Warning", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Passed", { exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("review-details.png"), scale: "css", animations: "disabled" });
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(row).toBeFocused();
+
+    const launcher = page.getByRole("button", { name: "Search workspace", exact: true });
+    if (isMobile) await launcher.tap();
+    else { await launcher.focus(); await page.keyboard.press("Control+k"); }
+    const palette = page.getByRole("dialog", { name: "Search workspace" });
+    const search = palette.getByRole("combobox");
+    await expect(search).toBeFocused();
+    await search.fill("unmatched");
+    await expect(palette.getByRole("status")).toContainText("No pages or sample invoices");
+    await search.fill("invoice");
+    await search.press("ArrowDown");
+    await expect(palette.getByRole("option", { selected: true })).toContainText("INV-1048");
+    await page.screenshot({ path: testInfo.outputPath("command-palette.png"), scale: "css", animations: "disabled" });
+    await search.press("Enter");
+    await expect(sheet).toBeVisible();
+    await page.reload();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(page).toHaveURL(/\/workspace$/);
+    if (isMobile) {
+      await page.setViewportSize({ width: 320, height: 680 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  } finally {
     await admin.auth.admin.deleteUser(user.id);
   }
 });

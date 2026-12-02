@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
-import { Brand } from "../../modules/auth/brand";
+import { WorkspaceNavigation } from "../../modules/workspace/navigation";
+import "../../modules/workspace/workspace.css";
 
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <div className="workspace">
-      <header className="workspace-header"><Brand /></header>
-      <main className="workspace-main">{children}</main>
+      <a className="workspace-skip" href="#workspace-main">Skip to main content</a>
+      <WorkspaceNavigation />
+      <main className="workspace-main" id="workspace-main" tabIndex={-1}>{children}</main>
     </div>
   );
 }

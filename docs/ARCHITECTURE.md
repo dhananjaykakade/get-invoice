@@ -18,6 +18,12 @@ Supabase Auth owns user IDs, unique email identities, OTPs and sessions in Postg
 
 The adapter caps JSON bodies at 2,048 bytes and matches the browser `Origin` against configured `APP_ORIGIN`. Error payloads use `error.code` and `error.requestId`, with the request ID also returned in `X-Request-Id`. Rejected origins receive `403`, malformed input receives `400`, oversized bodies receive `413`, unsupported media receives `415`, and global throttling or service unavailability returns `429` or `503`. The SDK uses host-only, same-site cookies and `Secure` with HTTPS. Operator and database credentials stay outside Next.js. Supabase owns rate limits and verification expiry.
 
+## Implemented workspace UI
+
+`/workspace` renders a queue of read-only sample invoices. `/workspace/account` shows the verified account and the existing sign-out control. Each page requires a verified session. The shared workspace layout renders navigation, breadcrumbs and the command dialog. Search and status filters run in the browser against a fixed synthetic fixture. The `invoice` query parameter selects a known example and is cleared on dismissal without reloading the page. It never selects a stored or tenant-owned resource. The workspace has a route skeleton and an error boundary for session lookup failures.
+
+Shared styles live in `src/app/globals.css` and the workspace components use `src/modules/workspace/workspace.css`. [Design system](DESIGN.md).
+
 ## Planned application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.

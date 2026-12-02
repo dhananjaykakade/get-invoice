@@ -46,12 +46,13 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | WEB-01 | Deliver accessible authentication screens with FEATURE-002 | P0 | COMPLETED | INIT-02 | Keyboard and mobile flows cover success, pending and failure. |
+| WEB-03 | Deliver the signed-in invoice review workspace UI | P1 | COMPLETED | WEB-01, AUTH-02 | Clearly labeled sample queue, comparison sheet and command search work on desktop and mobile. |
 
 ## Core functionality
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| AGENCY-03 | FEATURE-003 agency management | P0 | NOT STARTED | AUTH-02, DB-02 | Owners manage agency settings and unauthorized members are denied. |
+| AGENCY-03 | Agency management and tenant policies | P0 | NOT STARTED | AUTH-02, DB-02 | Owners manage agency settings and unauthorized members are denied. |
 | CLIENT-04 | FEATURE-004 client management | P0 | NOT STARTED | AGENCY-03 | Agency can create, edit and list only its clients. |
 | RULE-05 | FEATURE-005 client requirements | P0 | NOT STARTED | CLIENT-04 | Version PO, field and attachment rules by client. |
 | INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
@@ -73,6 +74,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | UI-01 | Run Playwright at first product screen | P0 | COMPLETED | WEB-01 | Desktop and mobile authentication journeys run in a browser with synthetic screenshots. |
+| UI-03 | Verify workspace search, status filters and review dialogs | P1 | COMPLETED | WEB-03, UI-01 | Playwright covers keyboard and touch interactions and records synthetic screenshots. |
 
 ## Security
 
