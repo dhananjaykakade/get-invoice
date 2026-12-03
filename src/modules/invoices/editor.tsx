@@ -298,14 +298,21 @@ export function InvoiceDesigner({ today }: { today: string }) {
       </div>
       <section className="designer-history" aria-labelledby="designer-history-title">
         <h2 id="designer-history-title">Version history</h2>
-        {!catalog ? <div className="skeleton skeleton-line" role="status" aria-label="Loading history" /> : catalog.history.length === 0 ? <p className="designer-muted">Saved drafts and downloads will appear here.</p> : <ul>
-          {catalog.history.map((item) => <li key={item.id}><div><strong>{item.number} · Version {item.version}</strong><p>{item.client} · {item.pages} {item.pages === 1 ? "page" : "pages"} · {String(item.created_at).slice(0, 10)}</p></div>
-            <div className="designer-actions">
-              <Button type="button" variant="outline" color="gray" disabled={pending} onClick={() => openDraft(item)}>Open in editor</Button>
-              {([ ["pdf", "PDF"], ["tex", "LaTeX source"], ["zip", "Source package"] ] as const).map(([format, label]) => <a key={format} href={`/api/invoices/version/${item.id}?agency=${agencyId}&format=${format}`}>{label}</a>)}
-            </div>
-          </li>)}
-        </ul>}
+        {!catalog ? <div className="skeleton skeleton-line" role="status" aria-label="Loading history" /> : catalog.history.length === 0 ? <p className="designer-muted">Saved drafts and downloads will appear here.</p> : <>
+          <p className="designer-muted" id="invoice-overleaf-help">
+            <strong>Compile in Overleaf.</strong> Upload the <strong>Source package</strong> ZIP as a new project to include the logo, signature, and stamp when used. In Overleaf’s Compiler settings, select <strong>XeLaTeX</strong>, set <code>invoice.tex</code> as the main document, then select <strong>Recompile</strong>. Keep the PNG files beside <code>invoice.tex</code> with their original filenames.
+          </p>
+          <ul>
+            {catalog.history.map((item) => <li key={item.id}><div><strong>{item.number} · Version {item.version}</strong><p>{item.client} · {item.pages} {item.pages === 1 ? "page" : "pages"} · {String(item.created_at).slice(0, 10)}</p></div>
+              <div className="designer-actions">
+                <Button type="button" variant="outline" color="gray" disabled={pending} onClick={() => openDraft(item)}>Open in editor</Button>
+                {([ ["pdf", "PDF"], ["tex", "LaTeX source"], ["zip", "Source package"] ] as const).map(([format, label]) => <a key={format}
+                  href={`/api/invoices/version/${item.id}?agency=${agencyId}&format=${format}`}
+                  aria-describedby={format === "pdf" ? undefined : "invoice-overleaf-help"}>{label}</a>)}
+              </div>
+            </li>)}
+          </ul>
+        </>}
       </section>
     </div>}
   </div>;

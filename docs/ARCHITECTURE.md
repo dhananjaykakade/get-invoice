@@ -36,6 +36,8 @@ Structured invoice input flows through the domain validator, minor-unit totals, 
 
 Invoice layouts share the same line items, amount formatting and payment sections. The validated layout selects the generated heading and spacing. Rendering revisions are scoped to layouts, so adding Statement, Compact and Classic preserves repeat-save behavior for existing Ledger and Letterhead drafts.
 
+Version history explains how to compile downloaded LaTeX in Overleaf. Newly generated source packages include the same workflow in `README.txt` alongside the exact `.tex` source and its referenced PNG files. Historical downloads still return the originally stored bytes.
+
 ## Planned application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.

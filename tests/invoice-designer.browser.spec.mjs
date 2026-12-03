@@ -57,6 +57,7 @@ test("the editor renders, validates and downloads an agency draft", async ({ pag
     await page.getByLabel("Agency name").fill("Northline Advisory");
     await page.getByRole("button", { name: "Create agency" }).click();
     await expect(page.getByText("Saved drafts and downloads will appear here.")).toBeVisible();
+    await expect(page.getByText("Compile in Overleaf.", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Add an invoice number, company, client and line item to preview the PDF.")).toBeVisible();
     await page.route(/\/api\/invoices\/preview\?agency=/, (route) => route.fulfill({ status: 503, json: { error: { code: "RENDER_UNAVAILABLE" } } }), { times: 1 });
 
@@ -119,6 +120,10 @@ test("the editor renders, validates and downloads an agency draft", async ({ pag
     await save.click();
     await expect(page.getByText("Draft version 1 saved.", { exact: false })).toBeVisible({ timeout: 45_000 });
     const history = page.getByRole("region", { name: "Version history" });
+    for (const name of ["LaTeX source", "Source package"]) {
+      await expect(history.getByRole("link", { name, exact: true })).toHaveAccessibleDescription(/Source package.*logo, signature, and stamp.*XeLaTeX.*invoice\.tex.*Recompile/);
+    }
+    await history.screenshot({ path: testInfo.outputPath(`overleaf-help-${testInfo.project.name}.png`), scale: "css" });
     const downloaded = page.waitForEvent("download");
     await history.getByRole("link", { name: "PDF", exact: true }).click();
     const download = await downloaded;
@@ -239,7 +244,6 @@ test("LaTeX artifacts are immutable, private, multipage and idempotent", async (
     const bundle = unzipSync(await (await page.request.get(artifact("zip"))).body());
     expect(Object.keys(bundle).sort()).toEqual(["README.txt", "invoice.tex", "logo.png"]);
     expect(strFromU8(bundle["invoice.tex"])).toBe(tex);
-    expect(strFromU8(bundle["README.txt"])).toContain("Fonts and the TeX distribution are not bundled");
     const snap = await readJson(await page.request.get(artifact("snapshot")), 200);
     expect(JSON.stringify(snap)).toContain("PO_REQUIRED");
     await readJson(await post("template", { action: "delete", id: duplicate.id }), 200);
@@ -270,6 +274,24 @@ test("LaTeX artifacts are immutable, private, multipage and idempotent", async (
     expect(compactPdf.pages).toBeGreaterThan(1);
     expect(compactPdf.pages).toBeLessThan(pages);
     expect(compactPdf.contents).toContain("38. Long description");
+
+    const signed = await readJson(await post("generate", { invoice: {
+      ...exampleInvoice, assets: { logo: tinyPng, signature: tinyPng, stamp: tinyPng },
+    } }), 201);
+    const source = await page.request.get(`${url(`version/${signed.id}`)}&format=zip`);
+    const signedBundle = unzipSync(await source.body());
+    expect(Object.keys(signedBundle).sort()).toEqual(["README.txt", "invoice.tex", "logo.png", "signature.png", "stamp.png"]);
+    const readme = strFromU8(signedBundle["README.txt"]);
+    const signedTex = strFromU8(signedBundle["invoice.tex"]);
+    expect(readme).toMatch(/Compile in Overleaf[\s\S]*uploading this ZIP[\s\S]*XeLaTeX[\s\S]*invoice\.tex as the main document[\s\S]*Recompile/);
+    expect(readme).toContain("Keep the included PNG files beside invoice.tex with their original filenames.");
+    expect(readme).toContain("xelatex -no-shell-escape invoice.tex twice");
+    expect(readme).toContain("Fonts and the TeX distribution are not bundled");
+    for (const asset of ["logo.png", "signature.png", "stamp.png"]) {
+      expect(signedTex).toContain(`{${asset}}`);
+      expect(readme).toContain(asset);
+      expect([...signedBundle[asset].subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    }
   } finally {
     await strangerContext.close();
     await cleanup(stranger);

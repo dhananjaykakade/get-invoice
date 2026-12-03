@@ -9,6 +9,26 @@ export function rendererRevision(layout: Invoice["settings"]["layout"]) {
 }
 const imageName = "invoice-compliance-renderer:1";
 const maxOutput = 22_000_000;
+const sourcePackageReadme = `Editable invoice draft
+
+Compile in Overleaf
+1. From the projects dashboard, create a new project by uploading this ZIP.
+2. Open the project settings and select Compiler. Choose XeLaTeX and set
+   invoice.tex as the main document.
+3. Select Recompile.
+
+Keep the included PNG files beside invoice.tex with their original filenames.
+The ZIP includes logo.png, signature.png and stamp.png when the invoice uses them.
+If you started by pasting the LaTeX source into Overleaf, upload any referenced
+PNG files from this package to the same folder as the main .tex file.
+
+Compile locally
+Extract the ZIP, then run xelatex -no-shell-escape invoice.tex twice from that
+folder. Requires geometry, fontspec, array, longtable, booktabs, graphicx,
+xcolor, fancyhdr and ragged2e, plus the selected Noto Sans or Noto Serif font
+and Noto Sans CJK SC. Fonts and the TeX distribution are not bundled.
+The PDF was generated as a draft.
+`;
 let active = 0;
 
 export class RenderError extends Error {
@@ -74,7 +94,7 @@ export async function renderInvoice(invoice: Invoice) {
   const pdf = Buffer.from(result.pdf!, "base64");
   const zipped: Record<string, Uint8Array> = {
     "invoice.tex": strToU8(tex),
-    "README.txt": strToU8("Editable invoice draft\n\nCompile twice with XeLaTeX (-no-shell-escape). Requires geometry, fontspec, array, longtable, booktabs, graphicx, xcolor, fancyhdr and ragged2e, plus the selected Noto Sans or Noto Serif font and Noto Sans CJK SC. Fonts and the TeX distribution are not bundled. Keep any PNG assets next to invoice.tex. The PDF was generated as a draft.\n"),
+    "README.txt": strToU8(sourcePackageReadme),
   };
   for (const [name, data] of Object.entries(result.assets ?? {})) zipped[name] = Buffer.from(data, "base64");
   return { tex, pdf, zip: Buffer.from(zipSync(zipped)), pages: result.pages };

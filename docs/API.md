@@ -17,6 +17,8 @@ The [strict invoice schema](../src/modules/invoices/domain.ts) is the input cont
 
 `settings.layout` accepts `ledger`, `letterhead`, `statement`, `compact` and `classic` for both drafts and saved templates.
 
+New source ZIPs include Overleaf import and XeLaTeX steps in `README.txt`. The README explains how to keep the referenced logo, signature and stamp PNGs beside `invoice.tex`. Saved versions return their original ZIP bytes.
+
 JSON errors use `{ error: { code, requestId, fields? } }`. Malformed inputs (`400`) may include field paths and messages. Missing session (`401`), forbidden origin or operation (`403`), inaccessible agency/entity (`404`), conflict or quota (`409`), oversized body (`413`), wrong media type (`415`), unsupported image or PDF layout (`422`), request rate (`429`) and temporary worker or database failure (`503`) have stable codes. Compile diagnostics and filesystem paths stay private.
 
 The rendering body limit is 1,080,000 bytes. The app accepts up to 64 line items, 24 rendered pages and three 240 KB PNG or JPEG images. Template and rule body limits are 8,192 bytes. Per server process, previews are limited to 30 per actor per minute, saves to 10, and the renderer to two active jobs. These are local limits, not distributed quotas. The source ZIP includes all referenced images and build instructions. XeLaTeX, packages and fonts must be installed separately.
