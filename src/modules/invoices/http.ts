@@ -8,6 +8,7 @@ import { AuthRequestError, readBody } from "../auth/http";
 import { getAuthConfig, getVerifiedUser } from "../auth/supabase";
 import { clientChange } from "../clients/contracts";
 import { changeClient, listClients } from "../clients/repository";
+import { invoiceAttachment, parseAttachmentFormat } from "./attachments";
 import { agencyNameSchema, ruleSchema, templateSchema } from "./domain";
 import { invoiceGenerationSchema, previewInvoice } from "./generation";
 import { createAgency, changeTemplate, generateDraft, InvoiceError, listAgencies, readCatalog, readVersion, reviewDraft, saveDirectoryRule, saveRule } from "./repository";
@@ -29,7 +30,6 @@ const ruleAction = z.union([
 ]);
 const draftAction = z.strictObject({ invoice: invoiceGenerationSchema("agency-draft") });
 const agencyAction = z.strictObject({ name: agencyNameSchema });
-const downloads = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" } as const;
 const requests = new Map<string, { count: number; until: number }>();
 
 const requestLimits = { preview: 30, generate: 10, memberships: 20, clients: 20, rules: 20 };
@@ -95,12 +95,11 @@ export async function handleInvoice(request: NextRequest, parts: string[]) {
     if (operation === "version" && !write && parts.length === 2 && uid.safeParse(versionId).success) {
       const format = request.nextUrl.searchParams.get("format");
       if (format === "snapshot") return json(await readVersion(tenant, versionId, format));
-      if (format !== "pdf" && format !== "tex" && format !== "zip") throw new InvoiceError(400, "INVALID_DOWNLOAD_FORMAT");
-      const content = await readVersion(tenant, versionId, format);
+      const attachment = parseAttachmentFormat(format);
+      if (!attachment) throw new InvoiceError(400, "INVALID_DOWNLOAD_FORMAT");
+      const content = await readVersion(tenant, versionId, attachment);
       if (typeof content !== "string" && !Buffer.isBuffer(content)) throw new Error("Invalid artifact");
-      return new Response(typeof content === "string" ? content : Uint8Array.from(content), { headers: {
-        ...headers, "Content-Type": downloads[format], "Content-Disposition": `attachment; filename="invoice-${versionId}.${format}"`,
-      } });
+      return invoiceAttachment(versionId, attachment, content, headers);
     }
     throw new InvoiceError(404, "ROUTE_NOT_FOUND");
   } catch (error) {

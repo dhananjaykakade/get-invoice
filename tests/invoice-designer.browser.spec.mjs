@@ -12,11 +12,15 @@ import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
 const stack = getLocalSupabase();
 const admin = createClient(stack.API_URL, stack.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
 const require = createRequire(import.meta.url);
+const { publishInvoiceDocument, readInvoiceDocument } = require("../src/modules/invoices/documents.ts");
 const { evaluate } = require("../src/modules/invoices/domain.ts");
 const { generateInvoice, invoiceGenerationSchema, previewInvoice } = require("../src/modules/invoices/generation.ts");
 const { invoiceLatex } = require("../src/modules/invoices/latex.ts");
 
-test.beforeAll(() => { process.env.INVOICE_RENDERER = "docker"; });
+test.beforeAll(() => {
+  process.env.INVOICE_RENDERER = "docker";
+  process.env.INVOICE_DATABASE_URL = stack.DB_URL;
+});
 
 async function signIn(request, origin, email = `designer-${randomUUID().slice(0, 12)}@example.com`) {
   const account = await admin.auth.admin.generateLink({ type: "magiclink", email });
@@ -143,6 +147,102 @@ function inspectPdf(bytes, path) {
   const contents = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", path, "-"], { encoding: "utf8", windowsHide: true });
   return { pages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1]), contents };
 }
+
+test("finished invoice downloads require the owning account", async ({ browser, page, baseURL, isMobile }, testInfo) => {
+  test.setTimeout(85_000);
+  const outsider = await browser.newContext({ baseURL });
+  const owner = { accountId: await signIn(page.request, baseURL) };
+  let otherId;
+  const formatUrl = (id, format) => `/api/invoice-documents/${id}?format=${format}`;
+
+  try {
+    const finishedSchema = invoiceGenerationSchema("finished");
+    const input = { ...exampleInvoice, assets: { logo: tinyPng } };
+    if (!isMobile) {
+      const invalid = finishedSchema.parse({ ...input, assets: { logo: "aW52YWxpZA==" } });
+      await expect(publishInvoiceDocument(owner, invalid)).rejects.toHaveProperty("code", "INVALID_IMAGE");
+      const db = new pg.Client({ connectionString: stack.DB_URL });
+      await db.connect();
+      try {
+        const { rowCount } = await db.query("select id from invoice_workbench.invoice_documents where account_id=$1", [owner.accountId]);
+        expect(rowCount).toBe(0);
+      } finally { await db.end(); }
+    }
+
+    const snapshot = finishedSchema.parse(input);
+    const published = await Promise.all([publishInvoiceDocument(owner, snapshot), publishInvoiceDocument(owner, snapshot)]);
+    const [{ id }] = published;
+    expect(published.map((result) => result.id)).toEqual([id, id]);
+    expect(published.map((result) => result.reused).sort()).toEqual([false, true]);
+    expect(await publishInvoiceDocument(owner, snapshot)).toEqual({ id, reused: true });
+
+    const pdfUrl = formatUrl(id, "pdf");
+    const unauthorized = await outsider.request.get(pdfUrl);
+    expect((await readJson(unauthorized, 401)).error.code).toBe("AUTH_REQUIRED");
+    expect(unauthorized.headers()["cache-control"]).toBe("private, no-store");
+    otherId = await signIn(outsider.request, baseURL);
+    const missing = await outsider.request.get(formatUrl(randomUUID(), "pdf"));
+    expect((await readJson(missing, 404)).error.code).toBe("DOCUMENT_NOT_FOUND");
+    const mediaTypes = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" };
+    const artifacts = new Map();
+    for (const [format, mediaType] of Object.entries(mediaTypes)) {
+      const url = formatUrl(id, format);
+      const other = await outsider.request.get(`${url}&accountId=${owner.accountId}`);
+      const { error } = await readJson(other, 404);
+      expect(error.code).toBe("DOCUMENT_NOT_FOUND");
+      expect(other.headers()["x-request-id"]).toBe(error.requestId);
+      expect(other.headers()["content-disposition"]).toBeUndefined();
+
+      const owned = await page.request.get(url);
+      expect(owned.status()).toBe(200);
+      expect(owned.headers()).toMatchObject({
+        "cache-control": "private, no-store",
+        "content-disposition": `attachment; filename="invoice-${id}.${format}"`,
+        "content-type": mediaType,
+        "cross-origin-resource-policy": "same-origin",
+        "x-content-type-options": "nosniff",
+      });
+      expect(owned.headers().location).toBeUndefined();
+      const bytes = await owned.body();
+      expect(bytes.equals(Buffer.from(await readInvoiceDocument(owner, id, format)))).toBe(true);
+      artifacts.set(format, bytes);
+    }
+    expect((await outsider.request.head(pdfUrl)).status()).toBe(404);
+    const snapshotResponse = await page.request.get(formatUrl(id, "snapshot"));
+    expect((await readJson(snapshotResponse, 400)).error.code).toBe("INVALID_DOWNLOAD_FORMAT");
+    const invalidId = await page.request.get(formatUrl("unknown", "pdf"));
+    expect((await readJson(invalidId, 400)).error.code).toBe("INVALID_DOCUMENT_ID");
+
+    const zipped = unzipSync(artifacts.get("zip"));
+    expect(Object.keys(zipped).sort()).toEqual(["README.txt", "invoice.tex", "logo.png"]);
+    expect(Buffer.from(zipped["invoice.tex"]).equals(artifacts.get("tex"))).toBe(true);
+    expect(strFromU8(zipped["invoice.tex"])).toContain("{logo.png}");
+
+    await page.goto("/workspace/account");
+    await page.evaluate((url) => {
+      const link = document.createElement("a");
+      link.href = url;
+      link.textContent = "Download test invoice";
+      document.querySelector("main").prepend(link);
+    }, pdfUrl);
+    const attachment = page.waitForEvent("download");
+    const link = page.getByRole("link", { name: "Download test invoice" });
+    if (isMobile) await link.tap();
+    else await link.press("Enter");
+    const downloaded = await attachment;
+    expect(downloaded.suggestedFilename()).toBe(`invoice-${id}.pdf`);
+    const file = testInfo.outputPath("private-invoice.pdf");
+    await downloaded.saveAs(file);
+    expect(readFileSync(file).equals(artifacts.get("pdf"))).toBe(true);
+
+    expect((await page.request.post("/api/auth/sign-out", { headers: { Origin: baseURL }, data: {} })).status()).toBe(200);
+    expect((await readJson(await page.request.get(pdfUrl), 401)).error.code).toBe("AUTH_REQUIRED");
+  } finally {
+    await outsider.close();
+    if (otherId) await cleanup(otherId);
+    await cleanup(owner.accountId);
+  }
+});
 
 test("the shared engine renders finished invoices and preserves the legacy draft templates", async ({ isMobile }, testInfo) => {
   test.skip(isMobile, "Exercises the shared engine once.");

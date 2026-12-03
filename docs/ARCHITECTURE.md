@@ -81,6 +81,10 @@ Version history explains how to compile downloaded LaTeX in Overleaf. Newly gene
 
 The agency preview and save handlers use the `agency-draft` presentation and keep the `xelatex-2` and `xelatex-3` revisions used for version lookup. The finished presentation uses `xelatex-4` across the five layouts. Existing agency rules, version writes and authenticated downloads remain in the agency adapter. The freelancer editor, hosted `/v1/` adapter and hosted artifact delivery are tracked separately. [FEATURE-012 plan](plans/FEATURE-012.md)
 
+## Implemented private invoice downloads
+
+The finished invoice service publishes the validated snapshot, PDF, TeX and source ZIP as one immutable account-owned document. The database and service enforce account scope. The internal web endpoint checks the verified session on every download and serves the bytes using a document UUID. Future adapters can reuse the publication and retrieval service with an account resolved from their own verified identity. The current implementation uses bounded private PostgreSQL storage. Hosted storage and delivery infrastructure remain release work. Existing agency history and its download URLs still read the original version records. [Download contract](API.md#private-finished-invoice-downloads)
+
 ## Existing application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
