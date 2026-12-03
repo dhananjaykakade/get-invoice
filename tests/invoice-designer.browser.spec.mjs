@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { unzipSync, strFromU8 } from "fflate";
@@ -10,6 +11,12 @@ import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
 
 const stack = getLocalSupabase();
 const admin = createClient(stack.API_URL, stack.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+const require = createRequire(import.meta.url);
+const { evaluate } = require("../src/modules/invoices/domain.ts");
+const { generateInvoice, invoiceGenerationSchema, previewInvoice } = require("../src/modules/invoices/generation.ts");
+const { invoiceLatex } = require("../src/modules/invoices/latex.ts");
+
+test.beforeAll(() => { process.env.INVOICE_RENDERER = "docker"; });
 
 async function signIn(request, origin, email = `designer-${randomUUID().slice(0, 12)}@example.com`) {
   const account = await admin.auth.admin.generateLink({ type: "magiclink", email });
@@ -136,6 +143,107 @@ function inspectPdf(bytes, path) {
   const contents = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", path, "-"], { encoding: "utf8", windowsHide: true });
   return { pages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1]), contents };
 }
+
+test("the shared engine renders finished invoices and preserves the legacy draft templates", async ({ isMobile }, testInfo) => {
+  test.skip(isMobile, "Exercises the shared engine once.");
+  test.setTimeout(100_000);
+  const draftSchema = invoiceGenerationSchema("agency-draft");
+  const finishedSchema = invoiceGenerationSchema("finished");
+  expect(finishedSchema.safeParse({ ...exampleInvoice, dueDate: "2026-01-01" }).success).toBe(false);
+  expect(draftSchema.safeParse({ ...exampleInvoice, presentation: "finished" }).success).toBe(false);
+
+  // SHA-256 of the same synthetic invoice rendered to TeX before FEATURE-012.
+  const legacyTex = {
+    ledger: "4e6d68f6f85464e9efd7f6678cce5a4196fedab15f1cfd866a8163973e724248",
+    letterhead: "0c9671d6f6f4eda16f2a95ba08a6405df9226d471d20e2dd180817f39c25df16",
+    statement: "f37fa4bd6e8101fc84648684ce6f34b02f7d45b5d816f53d1170b4166eca4678",
+    compact: "502758c54cf73ad370e98f34a9a6eb6fcfb7bdb9eb9312b337cd8eada4c04919",
+    classic: "fa5bfe568896b374d3f70fc2bdb04fe36254e944a902788bdc64aaf9fc0ca50a",
+  };
+
+  for (const [layout, digest] of Object.entries(legacyTex)) {
+    const input = structuredClone(exampleInvoice);
+    input.settings.layout = layout;
+    input.assets = { logo: tinyPng, signature: tinyPng, stamp: tinyPng };
+    const draft = draftSchema.parse(input);
+    const finished = finishedSchema.parse(input);
+    const tex = invoiceLatex(draft.invoice, draft.totals, draft.presentation);
+    expect(createHash("sha256").update(tex).digest("hex")).toBe(digest);
+    expect(draft.rendererRevision).toBe(["ledger", "letterhead"].includes(layout) ? "xelatex-2" : "xelatex-3");
+    expect(finished.rendererRevision).toBe("xelatex-4");
+    expect(finished.totals).toEqual(draft.totals);
+
+    input.lines[0].quantity = "1";
+    delete input.assets.logo;
+    expect(finished.invoice.lines[0].quantity).toBe("12.5");
+    expect(finished.invoice.assets.logo).toBe(tinyPng);
+    expect(Object.isFrozen(finished.invoice.lines[0])).toBe(true);
+    expect(Object.isFrozen(finished.invoice.assets)).toBe(true);
+    expect(Object.isFrozen(finished.totals.lines)).toBe(true);
+
+    const artifacts = await generateInvoice(finished);
+    const pdf = inspectPdf(artifacts.pdf, testInfo.outputPath(`finished-${layout}.pdf`));
+    expect(pdf.contents).toContain(exampleInvoice.number);
+    expect(pdf.contents).toContain("1,853.20");
+    expect(pdf.contents).not.toMatch(/\bdraft\b/i);
+    expect(artifacts.tex).not.toMatch(/\bdraft\b/i);
+    const packageFiles = unzipSync(artifacts.zip);
+    expect(Object.keys(packageFiles).sort()).toEqual(["README.txt", "invoice.tex", "logo.png", "signature.png", "stamp.png"]);
+    expect(strFromU8(packageFiles["invoice.tex"])).toBe(artifacts.tex);
+    expect(strFromU8(packageFiles["README.txt"])).toMatch(/XeLaTeX[\s\S]*invoice\.tex as the main document/);
+    for (const name of ["logo.png", "signature.png", "stamp.png"]) {
+      expect(artifacts.tex).toContain(`{${name}}`);
+      expect(Buffer.from(packageFiles[name].subarray(0, 8)).toString("hex")).toBe("89504e470d0a1a0a");
+    }
+    if (layout === "ledger") {
+      const preview = await previewInvoice(finished);
+      expect(preview.pages).toBe(pdf.pages);
+      expect(preview.images).toHaveLength(pdf.pages);
+    }
+  }
+});
+
+test("a stored legacy draft keeps its PDF, TeX and ZIP and is reused on save", async ({ page, baseURL, isMobile }) => {
+  test.skip(isMobile, "Exercises the shared server endpoints once.");
+  test.setTimeout(65_000);
+  const actor = await signIn(page.request, baseURL);
+  const headers = { Origin: baseURL };
+  try {
+    const { id: agency } = await readJson(await page.request.post("/api/invoices/agencies", { headers, data: { name: "Legacy Draft QA" } }), 201);
+    const draft = invoiceGenerationSchema("agency-draft").parse(exampleInvoice);
+    const { pdf, tex, zip, pages } = await generateInvoice(draft);
+    const snapshot = { invoice: draft.invoice, findings: evaluate(draft.invoice, null), totals: draft.totals, pages };
+    const db = new pg.Client({ connectionString: stack.DB_URL });
+    await db.connect();
+    let id;
+    try {
+      // Content hash captured with the previous draft service for this fixture.
+      const legacyHash = "f67260a2db595907d768ce4bed1dab7298fc3e4bf42c9a63bc3fb3ae55067f9b";
+      const stored = await db.query(`with invoice as (
+        insert into invoice_workbench.invoices (agency_id, number) values ($1, $2) returning id
+      ) insert into invoice_workbench.versions
+        (agency_id, invoice_id, actor_id, version, content_hash, renderer_revision, snapshot, pdf, tex, source_zip)
+        select $1, id, $3, 1, $4, 'xelatex-2', $5, $6, $7, $8 from invoice returning id`,
+      [agency, exampleInvoice.number, actor, legacyHash, snapshot, pdf, tex, zip]);
+      id = stored.rows[0].id;
+    } finally { await db.end(); }
+
+    await page.goto("/workspace/invoice-designer");
+    const history = page.getByRole("region", { name: "Version history" });
+    await expect(history.getByText(`${exampleInvoice.number} · Version 1`, { exact: true })).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await history.getByRole("button", { name: "Open in editor" }).click();
+    await expect(page.getByLabel("Invoice number")).toHaveValue(exampleInvoice.number);
+    const replay = page.waitForResponse((response) => response.url().includes(`/api/invoices/generate?agency=${agency}`));
+    await page.getByRole("button", { name: "Save draft and generate PDF" }).click();
+    expect(await readJson(await replay, 200)).toEqual({ id, version: 1, reused: true });
+    for (const [format, expected] of Object.entries({ pdf, tex: Buffer.from(tex), zip })) {
+      const artifact = await page.request.get(`/api/invoices/version/${id}?agency=${agency}&format=${format}`);
+      expect(artifact.status()).toBe(200);
+      expect((await artifact.body()).equals(expected)).toBe(true);
+    }
+  } finally { await cleanup(actor); }
+});
 
 test("directory billing rules survive a client rename and preserve prior invoice versions", async ({ page, browser, baseURL, isMobile }, testInfo) => {
   test.setTimeout(100_000);

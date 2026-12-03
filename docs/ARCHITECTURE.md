@@ -2,7 +2,7 @@
 
 ## Founder-locked product direction
 
-Get Invoice is an API-first invoice generation platform. Freelancers get a free, no-watermark invoice creator. Developers integrate with an HTTPS REST API operated by Get Invoice, starting at `/v1/`. Prioritize adoption, developer experience and usefulness. The locked decisions require explicit founder authorization to change. The implementation backlog awaits founder approval. [Decision records](DECISIONS.md) · [Execution tracker](../TODO.md)
+Get Invoice is an API-first invoice generation platform. Freelancers get a free, no-watermark invoice creator. Developers integrate with an HTTPS REST API operated by Get Invoice, starting at `/v1/`. Prioritize adoption, developer experience and usefulness. The locked decisions require explicit founder authorization to change. The founder approved the MVP backlog and started with the shared generation foundation. [Decision records](DECISIONS.md) · [Execution tracker](../TODO.md)
 
 | Area | Locked requirement |
 | --- | --- |
@@ -74,6 +74,12 @@ Structured invoice input flows through the domain validator, minor-unit totals, 
 Invoice layouts share the same line items, amount formatting and payment sections. The validated layout selects the generated heading and spacing. Rendering revisions are scoped to layouts, so adding Statement, Compact and Classic preserves repeat-save behavior for existing Ledger and Letterhead drafts.
 
 Version history explains how to compile downloaded LaTeX in Overleaf. Newly generated source packages include the same workflow in `README.txt` alongside the exact `.tex` source and its referenced PNG files. Historical downloads still return the originally stored bytes.
+
+## Implemented shared invoice generation
+
+`src/modules/invoices/generation.ts` creates an immutable snapshot from the shared invoice schema. The server selects the presentation. The snapshot carries the normalized input and original image payloads, calculated totals, template settings and renderer revision. Preview and generation consume the same snapshot type. The worker normalizes referenced images, compiles the generated TeX and returns the PDF. The service exports that same `.tex` and packages it with the worker’s PNGs and XeLaTeX instructions.
+
+The agency preview and save handlers use the `agency-draft` presentation and keep the `xelatex-2` and `xelatex-3` revisions used for version lookup. The finished presentation uses `xelatex-4` across the five layouts. Existing agency rules, version writes and authenticated downloads remain in the agency adapter. The freelancer editor, hosted `/v1/` adapter and hosted artifact delivery are tracked separately. [FEATURE-012 plan](plans/FEATURE-012.md)
 
 ## Existing application boundary
 

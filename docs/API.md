@@ -4,6 +4,8 @@ This page documents the existing agency workspace API. The planned hosted `/v1/`
 
 Routes live under `/api/invoices`. All requests require a verified Supabase session. POST requires an exact `Origin` match with `APP_ORIGIN` and `application/json`. Agency-scoped routes require `?agency=<uuid>` and active membership. Responses use `Cache-Control: private, no-store` and `X-Request-Id`. The API returns the saved private PDF, TeX or ZIP bytes to the authorized caller as a download.
 
+The preview and generate routes call the shared generation service with the agency draft presentation. The routes continue to accept `{ invoice }`. The server selects the presentation and retains existing version and artifact semantics.
+
 | Method and path | Request and result |
 | --- | --- |
 | `GET /agencies` | Array of `{ id, name, role }` for active memberships. |

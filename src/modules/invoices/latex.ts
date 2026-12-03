@@ -1,4 +1,4 @@
-import { currencies, money, scaled, visibleTotals, type Invoice } from "./domain";
+import { currencies, money, scaled, type visibleTotals, type Invoice, type InvoicePresentation } from "./domain";
 
 const escaped: Record<string, string> = {
   "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", "#": "\\#", "$": "\\$",
@@ -26,9 +26,9 @@ function titleColor(hex: string) {
   return 1.05 / (luminance + 0.05) >= 4.5 ? hex.slice(1) : "25322A";
 }
 
-export function invoiceLatex(invoice: Invoice) {
+export function invoiceLatex(invoice: Invoice, totals: ReturnType<typeof visibleTotals>, presentation: InvoicePresentation) {
   const e = escapeLatex;
-  const totals = visibleTotals(invoice);
+  const isDraft = presentation === "agency-draft";
   const { layout } = invoice.settings;
   const ledger = layout === "ledger";
   const compact = layout === "compact";
@@ -52,7 +52,8 @@ ${contact(invoice.company)}`;
 ${contact(invoice.client)}`;
   const invoiceTitle = String.raw`{\color{PrimaryText}\Huge\bfseries Invoice}\par
 {\color{SecondaryText}\large\bfseries ${e(invoice.number)}}\par`;
-  const draft = String.raw`\textbf{Draft}\hfill\textbf{${invoice.currency}}`;
+  const currency = String.raw`\textbf{${invoice.currency}}`;
+  const status = `${isDraft ? String.raw`\textbf{Draft}\hfill` : ""}${currency}`;
 
   let heading = String.raw`${ledger ? "" : String.raw`\noindent{\color{Primary}\rule{\linewidth}{3pt}}\par\vspace{8pt}`}
 \begin{minipage}[t]{0.51\linewidth}\vspace{0pt}\RaggedRight
@@ -60,7 +61,7 @@ ${sender}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.44\linewidth}\vspace{0pt}\RaggedRight
 ${invoiceTitle}
-${draft}
+${status}
 \end{minipage}
 \vspace{12pt}
 ${ledger ? String.raw`\noindent{\color{Primary}\rule{\linewidth}{1.5pt}}\par` : ""}
@@ -73,7 +74,7 @@ ${detail}
 
   if (layout === "statement") heading = String.raw`\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}\RaggedRight
 ${invoiceTitle}
-\textbf{Draft}
+${isDraft ? String.raw`\textbf{Draft}` : ""}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.45\linewidth}\vspace{0pt}\RaggedLeft
 ${sender}
@@ -102,14 +103,14 @@ ${recipient}
 \begin{minipage}[t]{0.44\linewidth}\vspace{0pt}\RaggedRight
 {\color{PrimaryText}\Large\bfseries Invoice}\par
 {\color{SecondaryText}\bfseries ${e(invoice.number)}}\par
-${draft}\par\vspace{4pt}
+${status}\par\vspace{4pt}
 ${detail}
 \end{minipage}`;
 
   if (layout === "classic") heading = String.raw`\begin{center}
 ${logo}
 ${invoiceTitle}
-{\small\textbf{Draft} \enspace\textbar\enspace \textbf{${invoice.currency}}}
+{\small${isDraft ? String.raw`\textbf{Draft} \enspace\textbar\enspace ` : ""}${currency}}
 \end{center}
 {\color{Primary}\rule{\linewidth}{0.5pt}}\par\vspace{6pt}
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}\RaggedRight
@@ -125,7 +126,7 @@ ${recipient}
 ${detail}
 }`;
 
-  return String.raw`% Invoice Compliance — editable draft. Compile twice with XeLaTeX.
+  return String.raw`% ${isDraft ? "Invoice Compliance — editable draft" : "Get Invoice — editable invoice"}. Compile twice with XeLaTeX.
 % Money uses minor units with per-line half-up rounding and tax after discount.
 % The source package includes any image files referenced below.
 \documentclass[10pt,a4paper]{article}
@@ -143,7 +144,7 @@ ${detail}
 \emergencystretch=4em
 \pagestyle{fancy}
 \fancyhf{}
-\fancyfoot[L]{\footnotesize Draft invoice}
+\fancyfoot[L]{${isDraft ? String.raw`\footnotesize Draft invoice` : ""}}
 \fancyfoot[R]{\footnotesize Page \thepage}
 \renewcommand{\headrulewidth}{0pt}
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}

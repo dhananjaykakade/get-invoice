@@ -66,6 +66,7 @@ export const ruleSchema = z.strictObject({ poRequired: z.boolean(), compareHours
 export const templateSchema = z.strictObject({ name: requiredText(70), settings: settingsSchema, company: companySchema });
 export const agencyNameSchema = requiredText(80);
 export type Invoice = z.infer<typeof invoiceSchema>;
+export type InvoicePresentation = "agency-draft" | "finished";
 export type Settings = z.infer<typeof settingsSchema>;
 export type ClientRule = z.infer<typeof ruleSchema>;
 export type Template = z.infer<typeof templateSchema>;

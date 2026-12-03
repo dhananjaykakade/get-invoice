@@ -8,9 +8,10 @@ import { AuthRequestError, readBody } from "../auth/http";
 import { getAuthConfig, getVerifiedUser } from "../auth/supabase";
 import { clientChange } from "../clients/contracts";
 import { changeClient, listClients } from "../clients/repository";
-import { agencyNameSchema, invoiceSchema, ruleSchema, templateSchema } from "./domain";
+import { agencyNameSchema, ruleSchema, templateSchema } from "./domain";
+import { invoiceGenerationSchema, previewInvoice } from "./generation";
 import { createAgency, changeTemplate, generateDraft, InvoiceError, listAgencies, readCatalog, readVersion, reviewDraft, saveDirectoryRule, saveRule } from "./repository";
-import { previewInvoice, RenderError } from "./renderer";
+import { RenderError } from "./renderer";
 
 const uid = z.uuid();
 const templateName = z.string().trim().min(1).max(70);
@@ -26,7 +27,7 @@ const ruleAction = z.union([
   z.strictObject({ client: z.string().trim().min(1).max(160), requirements: ruleSchema }),
   z.strictObject({ clientId: uid, expectedVersion: z.int().nonnegative(), requirements: ruleSchema }),
 ]);
-const draftAction = z.strictObject({ invoice: invoiceSchema });
+const draftAction = z.strictObject({ invoice: invoiceGenerationSchema("agency-draft") });
 const agencyAction = z.strictObject({ name: agencyNameSchema });
 const downloads = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" } as const;
 const requests = new Map<string, { count: number; until: number }>();
@@ -82,14 +83,14 @@ export async function handleInvoice(request: NextRequest, parts: string[]) {
       return json("clientId" in body ? await saveDirectoryRule(tenant, body.clientId, body.expectedVersion, body.requirements) : await saveRule(tenant, body.client, body.requirements));
     }
     if ((operation === "preview" || operation === "generate") && write && parts.length === 1) {
-      const { invoice } = draftAction.parse(await readBody(request, 1_080_000));
+      const { invoice: snapshot } = draftAction.parse(await readBody(request, 1_080_000));
       limit(user.id, operation);
       if (operation === "generate") {
-        const result = await generateDraft(tenant, invoice);
+        const result = await generateDraft(tenant, snapshot);
         return json(result, result.reused ? 200 : 201);
       }
-      const review = await reviewDraft(tenant, invoice);
-      return json({ ...review, ...await previewInvoice(invoice) });
+      const review = await reviewDraft(tenant, snapshot);
+      return json({ ...review, ...await previewInvoice(snapshot) });
     }
     if (operation === "version" && !write && parts.length === 2 && uid.safeParse(versionId).success) {
       const format = request.nextUrl.searchParams.get("format");

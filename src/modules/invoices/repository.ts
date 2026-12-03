@@ -2,8 +2,8 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
-import { evaluate, visibleTotals, type ClientRule, type Invoice, type Template } from "./domain";
-import { renderInvoice, rendererRevision } from "./renderer";
+import { evaluate, type ClientRule, type Invoice, type Template } from "./domain";
+import { generateInvoice, type InvoiceGenerationSnapshot } from "./generation";
 
 export class InvoiceError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
@@ -178,20 +178,20 @@ async function currentRule(db: PoolClient, agency: string, invoice: Invoice) {
   return rows[0] ?? null;
 }
 
-export function reviewDraft(tenant: Tenant, invoice: Invoice) {
+export function reviewDraft(tenant: Tenant, snapshot: InvoiceGenerationSnapshot) {
   return transaction(tenant.actor, async (db) => {
     await requireMembership(db, tenant);
-    const rule = await currentRule(db, tenant.agency, invoice);
-    return { findings: evaluate(invoice, rule?.requirements ?? null), totals: visibleTotals(invoice) };
+    const rule = await currentRule(db, tenant.agency, snapshot.invoice);
+    return { findings: evaluate(snapshot.invoice, rule?.requirements ?? null), totals: snapshot.totals };
   });
 }
 
-export function generateDraft(tenant: Tenant, invoice: Invoice) {
+export function generateDraft(tenant: Tenant, generation: InvoiceGenerationSnapshot) {
   return transaction(tenant.actor, async (db) => {
     await requireMembership(db, tenant);
     await agencyLock(db, tenant.agency, "versions");
+    const { invoice, rendererRevision: revision, totals } = generation;
     const rule = await currentRule(db, tenant.agency, invoice);
-    const revision = rendererRevision(invoice.settings.layout);
     const hash = createHash("sha256").update(JSON.stringify([revision, invoice, rule?.version ?? null])).digest("hex");
     const { rows: existing } = await db.query<{ id: string; version: number }>("select id,version from versions where agency_id=$1 and content_hash=$2", [tenant.agency,hash]);
     if (existing[0]) return { ...existing[0], reused: true };
@@ -199,10 +199,10 @@ export function generateDraft(tenant: Tenant, invoice: Invoice) {
     const { rows: quota } = await db.query<{ count: number; bytes: number }>("select count(*)::int as count, coalesce(sum(octet_length(pdf)+octet_length(tex)+octet_length(source_zip)+pg_column_size(snapshot)),0)::int as bytes from versions where agency_id=$1", [tenant.agency]);
     if (quota[0].count >= 100 || quota[0].bytes >= 25_000_000) throw new InvoiceError(409, "VERSION_QUOTA");
 
-    const rendered = await renderInvoice(invoice);
+    const rendered = await generateInvoice(generation);
     const { rows: persisted } = await db.query<{ id: string }>("select id from invoices where agency_id=$1 and number=$2", [tenant.agency,invoice.number]);
     const invoiceId = persisted[0]?.id ?? (await db.query<{ id: string }>("insert into invoices (agency_id,number) values ($1,$2) returning id", [tenant.agency,invoice.number])).rows[0].id;
-    const snapshot = JSON.stringify({ invoice, findings: evaluate(invoice, rule?.requirements ?? null), totals: visibleTotals(invoice), pages: rendered.pages });
+    const snapshot = JSON.stringify({ invoice, findings: evaluate(invoice, rule?.requirements ?? null), totals, pages: rendered.pages });
     if (quota[0].bytes + Buffer.byteLength(snapshot) + rendered.pdf.byteLength + Buffer.byteLength(rendered.tex) + rendered.zip.byteLength > 25_000_000) throw new InvoiceError(409, "VERSION_QUOTA");
     const legacyRule = rule && "client_key" in rule ? rule : null;
     const directoryRule = rule && "client_id" in rule ? rule : null;
