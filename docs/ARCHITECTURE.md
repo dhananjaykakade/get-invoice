@@ -1,4 +1,41 @@
-# Architecture
+# Get Invoice architecture
+
+## Founder-locked product direction
+
+Get Invoice is an API-first invoice generation platform. Freelancers get a free, no-watermark invoice creator. Developers integrate with an HTTPS REST API operated by Get Invoice, starting at `/v1/`. Prioritize adoption, developer experience and usefulness. The locked decisions require explicit founder authorization to change. The implementation backlog awaits founder approval. [Decision records](DECISIONS.md) · [Execution tracker](../TODO.md)
+
+| Area | Locked requirement |
+| --- | --- |
+| Deployment | Operate the hosted API on Get Invoice infrastructure. Self-hosted distribution is deferred beyond the MVP. |
+| Documents | Generate a professional PDF and an editable `.tex` file from the same validated, immutable invoice snapshot. Deliver artifacts securely without exposing internal storage paths. |
+| Freelancer onboarding | Require registration and authentication before invoice creation. Keep registration short and take authenticated users directly to the editor. Company setup, tax registration, logo and payment configuration are optional before the first invoice. |
+| Shared engine | Use one schema, validator, financial calculator, template catalog, LaTeX renderer and generation pipeline for the web app and the hosted API. |
+| Free product | Protect output quality and keep invoices free of artificial watermarks. Measure actual rendering costs before setting transparent fair-use limits. |
+
+## Target architecture
+
+The web adapter uses an authenticated account session. The public `/v1/` adapter authenticates API keys and accepts structured JSON. Both resolve the caller’s account server-side and call the same generation service. Keep transport concerns and agency-specific compliance outside the shared render domain. Preserve the current Next.js and TypeScript foundation and reuse the existing exact-money calculations, controlled layouts and isolated XeLaTeX worker.
+
+1. Validate invoice data and assets against the shared contract. Normalize values once and compute exact totals using the shared engine.
+2. Capture an immutable input snapshot with the template and renderer revision and the exact assets used. Derive one LaTeX source from that snapshot and compile the PDF from the same source and assets. The editor’s live preview uses the same template and calculation path.
+3. Publish the PDF and editable TeX only when the generation is complete. Deliver both through authorized endpoints or short-lived opaque download grants. Responses use public document identifiers and never reveal object keys or filesystem paths. Keep referenced branding images available securely so exported TeX can be compiled with them. Preserve the existing ZIP workflow for multi-file sources.
+
+The freelancer editor includes company and client fields, line items and calculated totals, optional logo and colors, professional templates, live preview and PDF and TeX downloads. Use the existing design system. Make the first successful invoice the main flow. Use a finished invoice presentation for the new product flow and preserve the legacy agency draft presentation with its explicit draft labels.
+
+The hosted API needs key creation, scoped authentication, rotation and revocation, along with consistent error codes and request IDs. Scope idempotency to the account and operation. An equivalent retry resolves to the existing generation, and conflicting input with the same key is rejected. Coordinate rate limits and usage across hosted instances. Usage tracking must distinguish retries and failures from completed generations. Track actual render, storage and delivery costs before setting free-plan limits. Keep the OpenAPI contract, playground, copy-paste examples, error reference and JavaScript/TypeScript, Python and Go SDKs tied to the same versioned contract and test integrations.
+
+Hosting provider, storage configuration, job execution model, artifact retention, public resource paths under `/v1/` and fair-use thresholds are implementation decisions for future approved slices. Existing [internal routes](API.md) remain documented separately from the planned public API.
+
+## Reconciliation with FEATURE-001 through FEATURE-011
+
+| Current code or behavior | MVP disposition |
+| --- | --- |
+| `src/modules/invoices/domain.ts`, `latex.ts`, `renderer.ts` | Reuse the strict schema, minor-unit arithmetic, five allowlisted layouts and restricted worker. Put shared generation behind a service that both adapters can invoke. Keep existing error, artifact and renderer behavior for legacy drafts. |
+| `generateDraft` in `src/modules/invoices/repository.ts` and `/api/invoices/*` | Retain the agency session endpoints, immutable snapshots, policy references and saved download bytes. The hosted adapter needs API key auth, explicit idempotency and secure artifact delivery. The current per-process limits and bounded database storage only cover the existing local workflow. |
+| Supabase email-code sign-in; `/` leads to the agency workspace; Invoice Designer requires agency setup | Public signup is disabled today. Reuse verified sessions, add a short registration flow, and route signed-in freelancers to invoice creation with no separate company or agency setup step. Preserve existing users and workspace access. |
+| Designer preview, calculated totals, PDF, TeX and source ZIP | Reuse the editor and document generation. Provide finished invoice output for freelancers and API callers. Preserve the existing draft flow and downloaded files. |
+| Agency memberships, client directory, billing checks, review samples and version history | Keep the current workflows, tenant isolation, immutable data and regression coverage. Move original-file import, timesheets, reconciliation and submission packets out of the MVP critical path. Expanded history, payments, reminders, recurring invoices, teams and advanced integrations are later capabilities. |
+| Local Docker, Supabase, Mailpit and Playwright | Keep the local development and regression setup. Hosted HTTPS, key lifecycle, production mail, artifact access, usage metering and limits need their own release checks. |
 
 ## Implemented foundation
 
@@ -38,7 +75,7 @@ Invoice layouts share the same line items, amount formatting and payment section
 
 Version history explains how to compile downloaded LaTeX in Overleaf. Newly generated source packages include the same workflow in `README.txt` alongside the exact `.tex` source and its referenced PNG files. Historical downloads still return the originally stored bytes.
 
-## Planned application boundary
+## Existing application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 
@@ -48,7 +85,7 @@ Agency memberships use verified Supabase user IDs. At `/workspace/members`, an a
 
 The workspace implements agencies, memberships, an agency-scoped client directory, private draft invoices, versioned rules and audit events. `/workspace/clients` lets owners maintain reusable billing details and billing members read them. Invoice Designer copies an active directory entry into editable draft fields and uses its stable ID to resolve current requirements. Manually entered clients still resolve the legacy policy by name. Invoice versions retain their original billing fields and exact policy reference. The shared compliance workflow still needs source imports, approved time entries, validation runs and submission packets. Scope tenant-owned records by `agency_id` and carry it into compound references to prevent cross-agency writes. Store currency and exact precision. Record timesheet precision and approval provenance. Unknown approval or ambiguous project mappings create issues for review.
 
-## Planned workflow
+## Deferred agency compliance workflow
 
 1. Import the original invoice and source documents into tenant-private storage. Record a checksum, media type and uploader. Authorize object reads server-side before issuing short-lived links.
 2. Parse validated input into separate normalized records. An idempotent transaction binds each import to its source and agency. Expose partial failures for retry and reconcile abandoned uploads.
@@ -57,6 +94,6 @@ The workspace implements agencies, memberships, an agency-scoped client director
 
 ## Infrastructure and release plan
 
-Start with one Node deployment, managed PostgreSQL and private object storage. Stage and production will use distinct projects, secrets and credentials. Introduce a background worker only when measured parsing or export duration exceeds request budgets. An external billing provider and LaTeX/PDF rendering remain deferred. Select the rendering approach against real client packet requirements.
+Start with the existing Node deployable and managed PostgreSQL. Deploy the isolated renderer under Get Invoice’s control and use private artifact storage with tenant-scoped access. Keep staging and production credentials and resources separate. Select synchronous or queued execution using render latency, failure rates and measured infrastructure costs. Payment-provider integration stays outside the MVP.
 
 CI should run frozen dependency installation, type-check, tests and a production build. Add migration replay, real-role two-tenant checks, Playwright and rollback checks when the relevant surfaces exist. Before a live pilot, verify backup restoration, scoped access logs, dependency advisories and storage retention. A liveness probe and a future dependency readiness probe serve separate deployment decisions.

@@ -1,6 +1,8 @@
-# Invoice Compliance SaaS
+# Get Invoice
 
-Invoice Compliance helps service agencies check billed hours, purchase orders and supporting documents against each client's requirements before submission. Sign in with an email code to explore the sample review queue or use the private invoice designer to prepare, review and save a draft.
+Get Invoice is an API-first invoice generation platform with a free, watermark-free freelancer editor and a hosted `/v1/` API planned to deliver PDF and editable LaTeX from one generation engine. The implementation backlog awaits founder approval. [Architecture](docs/ARCHITECTURE.md) · [Execution tracker](TODO.md)
+
+The current checkout runs the agency workspace under the original Invoice Compliance name. Sign in with a provisioned email account to explore the sample review queue or use the private invoice designer to prepare, review, save and download a draft.
 
 ## Run locally
 

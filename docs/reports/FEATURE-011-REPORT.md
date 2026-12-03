@@ -22,4 +22,4 @@ In Invoice Designer, **Copy saved client** sets the directory client for the dra
 
 ## Next slice
 
-The next proposed workflow is original invoice import. Existing submission and evidence requirements have the same scope as before this change.
+The report originally proposed invoice import. The Get Invoice MVP backlog defers original-file import and proposes shared generation as the next slice, pending founder approval. Existing submission and evidence requirements have the same scope as before this change. [Execution tracker](../../TODO.md)

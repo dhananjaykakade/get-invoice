@@ -1,4 +1,6 @@
-# Invoice designer API
+# Internal invoice designer API
+
+This page documents the existing agency workspace API. The planned hosted `/v1/` contract will have its own OpenAPI specification. [Architecture](ARCHITECTURE.md#target-architecture)
 
 Routes live under `/api/invoices`. All requests require a verified Supabase session. POST requires an exact `Origin` match with `APP_ORIGIN` and `application/json`. Agency-scoped routes require `?agency=<uuid>` and active membership. Responses use `Cache-Control: private, no-store` and `X-Request-Id`. The API returns the saved private PDF, TeX or ZIP bytes to the authorized caller as a download.
 

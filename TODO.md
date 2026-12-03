@@ -1,6 +1,30 @@
 # Execution tracker
 
-P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimization. Dependencies identify predecessor tasks.
+P0 covers prerequisites and core correctness. P1 covers MVP delivery. P2 covers deferred work. Dependencies identify predecessor tasks.
+
+## Get Invoice MVP
+
+The [founder-locked architecture](docs/ARCHITECTURE.md) sets the product direction. **Founder approval of this backlog is pending.** The next proposed slice, FEATURE-012, is the shared generation foundation (GEN-01), with compatibility checks for existing draft downloads. No feature implementation starts before approval.
+
+Sequence the work from shared generation and secure delivery through freelancer registration and the first invoice. Define the versioned API contract before wiring its adapter, then verify hosted operation, deliver developer tooling and measure costs before setting free limits. The release gate covers the freelancer and developer journeys. Existing agency workflows and records stay supported.
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| GEN-01 | Share invoice generation across web and API | P0 | NOT STARTED | ARCH-02, DRAFT-14 | One schema, validator, exact calculation path, template catalog, LaTeX renderer and generation service produce matching PDF and editable TeX from the same immutable validated snapshot and assets. Existing draft behavior and downloads pass regression checks. |
+| GEN-02 | Deliver private artifacts | P0 | NOT STARTED | GEN-01, DB-02 | Authorized web and API callers can retrieve both files and referenced images using document identifiers. Internal storage paths never appear in the public contract. Deny access across accounts and verify any download grants expire. |
+| AUTH-05 | Register and open the freelancer editor | P0 | NOT STARTED | ARCH-02, AUTH-02 | A new freelancer can register, verify and land directly in the editor. Creation requires authentication. Company setup, tax registration, logo upload and payment setup are optional before the first invoice. Provisioned accounts keep access to the agency workspace. |
+| WEB-07 | Create and download the first freelancer invoice | P0 | NOT STARTED | AUTH-05, GEN-02, WEB-06 | Enter company and client details, edit line items and totals, optionally add a logo and colors, choose professional templates and see a live preview. Download a watermark-free PDF and editable TeX with access to referenced assets. |
+| DEV-01 | Specify the hosted REST contract in OpenAPI | P0 | NOT STARTED | GEN-01, GEN-02 | Describe the HTTPS `/v1/` contract for structured JSON, API key auth, validation, document delivery, idempotency, usage limits and consistent error codes. Establish executable examples and shared schema checks. |
+| API-02 | Manage and authenticate API keys | P0 | NOT STARTED | ARCH-02, AUTH-05 | Account owners can create, rotate and revoke credentials. Show the secret at creation, keep stored verifiers and logs free of the raw key, and enforce server-side account scope. |
+| API-03 | Implement hosted `/v1/` invoice generation and downloads | P0 | NOT STARTED | DEV-01, API-02, GEN-02 | Accept authenticated structured JSON and use the shared engine for PDF and TeX. Equivalent retries return the same result, concurrent submissions with a scoped key do not duplicate work, and conflicting key reuse returns an actionable error. |
+| API-04 | Enforce hosted rate limits and capture usage | P0 | NOT STARTED | API-03 | Enforce consistent bounds across app instances. Return documented limit errors with retry guidance where applicable. Count completed generations separately from retries and failures. |
+| INF-03 | Operate the API and renderer on Get Invoice infrastructure | P0 | NOT STARTED | INF-02, API-03, API-04 | Staging serves `/v1/` over HTTPS with an isolated renderer, private artifact storage, environment separation, monitoring and recovery checks. |
+| COST-01 | Measure rendering costs and set free fair-use limits | P1 | NOT STARTED | INF-03, API-04 | Measure real rendering, storage and delivery costs for representative invoices. Set and publish understandable limits based on those measurements. Preserve useful free access, full document quality and watermark-free output. |
+| DEV-02 | Provide an API playground | P1 | NOT STARTED | API-04, DEV-01 | Developers can try a synthetic request, inspect success and error responses and retrieve PDF and TeX without exposing credentials or private data. |
+| DEV-03 | Provide the JavaScript and TypeScript SDK | P1 | NOT STARTED | API-03, DEV-01 | A tested integration authenticates, handles retry and error responses, and retrieves both artifacts against the versioned contract. |
+| DEV-04 | Provide the Python SDK | P1 | NOT STARTED | API-03, DEV-01 | A tested integration authenticates, handles retry and error responses, and retrieves both artifacts against the versioned contract. |
+| DEV-05 | Provide the Go SDK | P1 | NOT STARTED | API-03, DEV-01 | A tested integration authenticates, handles retry and error responses, and retrieves both artifacts against the versioned contract. |
+| DEV-06 | Publish quickstarts and error documentation | P1 | NOT STARTED | DEV-01, API-04, DEV-03, DEV-04, DEV-05 | Copy-paste REST and SDK examples run against the documented contract. The error reference explains validation, auth, throttling and retry behavior using test integration examples. |
 
 ## Project initialization
 
@@ -14,13 +38,14 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | ARCH-01 | Choose system and data boundaries | P0 | COMPLETED | INIT-01 | Architecture and decisions cover isolation, exact arithmetic and integrations. |
+| ARCH-02 | Reconcile the codebase with Get Invoice’s locked decisions | P0 | COMPLETED | ARCH-01, RULE-05, DRAFT-14 | Architecture, decision records and the tracker document what to reuse, preserve, implement and defer. The revised backlog awaits founder approval. |
 
 ## Infrastructure
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | INF-01 | Configure local Supabase test project | P0 | COMPLETED | INIT-02 | Local project resets the versioned provider schema without production credentials. |
-| INF-02 | Run required checks in CI | P1 | NOT STARTED | INIT-02 | Clean checkout builds and tests with the lockfile. |
+| INF-02 | Run required checks in CI | P0 | NOT STARTED | INIT-02 | Clean checkout uses the lockfile and passes the build, typecheck, unit tests and applicable API, database and Playwright checks. |
 
 ## Database
 
@@ -59,12 +84,6 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | AGENCY-03 | Owner-managed agency memberships and tenant policies | P0 | COMPLETED | AUTH-02, DB-02 | Owners can grant, revoke and restore billing access. Unauthorized roster reads and writes are denied, and real access changes are audited. |
 | CLIENT-04 | Client management | P0 | COMPLETED | AGENCY-03 | Owners maintain and archive only their agency’s clients. Billing members can look up and copy active billing details into drafts. |
 | RULE-05 | Client directory requirements | P0 | COMPLETED | CLIENT-04 | Version PO, approved-hours and supporting-document rules by client ID. Preserve name-based policies and historical invoice references. |
-| INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
-| TIME-07 | Import approved timesheet CSVs | P0 | NOT STARTED | CLIENT-04 | Validate rows, flag ambiguous mappings and deduplicate retries. |
-| REC-08 | Reconcile invoice lines and time | P0 | NOT STARTED | INV-06, TIME-07 | Explain mismatched hours, rates and amounts using exact units. |
-| CHECK-09 | Evaluate client submission readiness | P0 | NOT STARTED | RULE-05, REC-08 | Expose PO and document failures, warnings, resolution and run history. |
-| PACK-10 | Generate submission packets | P1 | NOT STARTED | CHECK-09 | Scoped export includes original evidence, summary and revision manifest. |
-| OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
 | DRAFT-12 | Compile and preserve LaTeX invoice drafts | P1 | COMPLETED | DB-02, API-01 | Tenant-scoped templates, draft policy checks, isolated rendering, immutable versions and private PDF, TeX and ZIP downloads. |
 | DRAFT-13 | Add Statement, Compact and Classic invoice layouts | P1 | COMPLETED | DRAFT-12, WEB-06 | Each layout previews, exports and can be saved as an agency template. Existing draft versions retain their files. |
 | DRAFT-14 | Explain Overleaf compilation for LaTeX downloads | P1 | COMPLETED | DRAFT-12 | Version history and new source ZIPs explain XeLaTeX, the main document and referenced images. |
@@ -75,6 +94,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | --- | --- | --- | --- | --- | --- |
 | TEST-01 | Establish foundation checks | P0 | COMPLETED | INIT-01 | Tracker integrity and live health contract pass, including negative cases. |
 | TEST-02 | Exercise designer tenant access against real PostgreSQL | P0 | COMPLETED | DB-02 | Restricted-role SQL tests and authenticated requests cover cross-agency reads, writes and foreign references, plus draft immutability. |
+| TEST-03 | Verify generation parity, replay and isolation | P0 | NOT STARTED | TEST-02, WEB-07, API-04 | Web and API callers with equivalent validated input produce the same totals, template and asset references in both formats. Exercise real-role isolation, concurrent retries, generation failures and legacy draft access. |
 
 ## UI testing
 
@@ -84,22 +104,39 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | UI-03 | Verify workspace search, status filters and review dialogs | P1 | COMPLETED | WEB-03, UI-01 | Playwright covers keyboard and touch interactions and records synthetic screenshots. |
 | UI-05 | Verify the updated invoice queue and comparison sheet | P1 | COMPLETED | WEB-05, UI-03 | Playwright captures desktop and mobile queue and detail views and verifies the narrow layout and unavailable-link recovery. |
 | UI-06 | Verify the invoice designer and generated files | P1 | COMPLETED | WEB-06, UI-05 | Playwright captures desktop and mobile screens and checks render recovery, pagination, totals, history and downloads against generated documents. |
+| UI-07 | Verify the freelancer’s first invoice in Playwright | P0 | NOT STARTED | WEB-07, UI-06 | Exercise registration, direct editor access, optional logo and branding, live preview, validation and render recovery, and both downloads. Review desktop and mobile screenshots with synthetic data. |
+| UI-08 | Verify developer tools in Playwright | P1 | NOT STARTED | DEV-02, API-02 | Verify accessible key management and playground interactions at desktop and mobile sizes, including validation, errors and artifact retrieval. |
 
 ## Security
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | SEC-01 | Upgrade Next to a patched release and audit dependencies online | P0 | COMPLETED | INIT-02 | Review pinned dependency advisories and record remediation before deployment. |
-| SEC-02 | Review pilot security controls | P0 | NOT STARTED | TEST-02, PACK-10 | Verify CSRF, authorization, upload limits, redaction and signed object access. |
+| SEC-03 | Review hosted generation and onboarding security | P0 | NOT STARTED | INF-03, TEST-03, UI-07, UI-08 | Verify account and key isolation, signup protections, CSRF on cookie writes, artifact access, upload bounds, renderer isolation, quotas, concurrency and redacted logs. |
 
 ## Deployment
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DEP-01 | Prepare staging and pilot release | P1 | NOT STARTED | SEC-01, SEC-02, INF-02 | Staging passes smoke, restore and rollback checks; configure monitoring. |
+| DEP-01 | Verify the Get Invoice MVP for release | P1 | NOT STARTED | SEC-01, SEC-03, COST-01, DEV-06 | Staging passes freelancer and API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
 
-## Technical debt
+## Deferred agency and Pro work
+
+These entries preserve the earlier agency roadmap and future product options. They are outside the MVP release dependencies. Existing agency features and saved history remain supported.
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
+| INV-06 | Invoice entry and original-file import | P2 | NOT STARTED | DEP-01, CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
+| TIME-07 | Import approved timesheet CSVs | P2 | NOT STARTED | DEP-01, CLIENT-04 | Validate rows, flag ambiguous mappings and deduplicate retries. |
+| REC-08 | Reconcile invoice lines and time | P2 | NOT STARTED | INV-06, TIME-07 | Explain mismatched hours, rates and amounts using exact units. |
+| CHECK-09 | Evaluate client submission readiness | P2 | NOT STARTED | RULE-05, REC-08 | Expose PO and document failures, warnings, resolution and run history. |
+| PACK-10 | Generate submission packets | P2 | NOT STARTED | CHECK-09 | Scoped export includes original evidence, summary and revision manifest. |
+| SEC-02 | Review security of the deferred agency workflows | P2 | NOT STARTED | TEST-02, PACK-10 | Verify CSRF, authorization, upload limits, redaction and signed object access. |
+| OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
 | DEBT-01 | Benchmark large document imports | P2 | NOT STARTED | INV-06, TIME-07 | Measure size and duration limits; decide whether background work is needed. |
+| PRO-01 | Expand invoice history management | P2 | NOT STARTED | DEP-01 | Users can manage invoice history while preserving immutable snapshots and artifacts. |
+| PRO-02 | Track invoice payments | P2 | NOT STARTED | DEP-01 | Users can record and review invoice payment state with an audit trail. |
+| PRO-03 | Schedule reminders | P2 | NOT STARTED | PRO-02 | Users can configure and stop reminders without duplicate delivery. |
+| PRO-04 | Create recurring invoices | P2 | NOT STARTED | DEP-01 | A configured schedule creates each intended invoice once. |
+| PRO-05 | Expand collaboration for teams | P2 | NOT STARTED | DEP-01 | Approved roles can collaborate with account-scoped permissions and auditable changes. |
+| PRO-06 | Add advanced integrations | P2 | NOT STARTED | DEP-01 | Approved integrations use least-privilege access and traceable retries. |
