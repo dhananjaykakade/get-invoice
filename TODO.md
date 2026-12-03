@@ -4,14 +4,14 @@ P0 covers prerequisites and core correctness. P1 covers MVP delivery. P2 covers 
 
 ## Get Invoice MVP
 
-The [founder-locked architecture](docs/ARCHITECTURE.md) sets the product direction. The founder approved this backlog. [FEATURE-012](docs/reports/FEATURE-012-REPORT.md) completed the shared generation foundation and verified compatibility with existing agency draft downloads. The next proposed slice is secure artifact delivery (GEN-02).
+The [founder-locked architecture](docs/ARCHITECTURE.md) sets the product direction. The founder approved this backlog. [FEATURE-012](docs/reports/FEATURE-012-REPORT.md) completed shared generation. [FEATURE-013](docs/reports/FEATURE-013-REPORT.md) completed private artifact delivery and verified compatibility with existing agency downloads. The next proposed slice is freelancer registration and direct editor access (AUTH-05).
 
 Sequence the work from shared generation and secure delivery through freelancer registration and the first invoice. Define the versioned API contract before wiring its adapter, then verify hosted operation, deliver developer tooling and measure costs before setting free limits. The release gate covers the freelancer and developer journeys. Existing agency workflows and records stay supported.
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
 | GEN-01 | Share invoice generation across web and API | P0 | COMPLETED | ARCH-02, DRAFT-14 | One schema, validator, exact calculation path, template catalog, LaTeX renderer and generation service produce matching PDF and editable TeX from the same immutable validated snapshot and assets. Existing draft behavior and downloads pass regression checks. |
-| GEN-02 | Deliver private artifacts | P0 | IN PROGRESS | GEN-01, DB-02 | Authorized web and API callers can retrieve both files and referenced images using document identifiers. Internal storage paths never appear in the public contract. Deny access across accounts and verify any download grants expire. |
+| GEN-02 | Deliver private artifacts | P0 | COMPLETED | GEN-01, DB-02 | Authorized web and API callers can retrieve both files and referenced images using document identifiers. Internal storage paths never appear in the public contract. Deny access across accounts and verify any download grants expire. |
 | AUTH-05 | Register and open the freelancer editor | P0 | NOT STARTED | ARCH-02, AUTH-02 | A new freelancer can register, verify and land directly in the editor. Creation requires authentication. Company setup, tax registration, logo upload and payment setup are optional before the first invoice. Provisioned accounts keep access to the agency workspace. |
 | WEB-07 | Create and download the first freelancer invoice | P0 | NOT STARTED | AUTH-05, GEN-02, WEB-06 | Enter company and client details, edit line items and totals, optionally add a logo and colors, choose professional templates and see a live preview. Download a watermark-free PDF and editable TeX with access to referenced assets. |
 | DEV-01 | Specify the hosted REST contract in OpenAPI | P0 | NOT STARTED | GEN-01, GEN-02 | Describe the HTTPS `/v1/` contract for structured JSON, API key auth, validation, document delivery, idempotency, usage limits and consistent error codes. Establish executable examples and shared schema checks. |
