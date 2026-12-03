@@ -114,7 +114,7 @@ async function cleanup(userId) {
   await db.connect();
   try {
     await db.query("BEGIN");
-    for (const table of ["events", "versions", "invoices", "templates", "client_rules", "clients", "memberships"]) {
+    for (const table of ["events", "versions", "invoices", "templates", "client_rules", "directory_client_rules", "clients", "memberships"]) {
       await db.query(`DELETE FROM invoice_workbench.${table} WHERE agency_id IN (SELECT id FROM invoice_workbench.agencies WHERE owner_id = $1)`, [userId]);
     }
     await db.query("DELETE FROM invoice_workbench.agencies WHERE owner_id = $1", [userId]);
@@ -136,6 +136,117 @@ function inspectPdf(bytes, path) {
   const contents = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", path, "-"], { encoding: "utf8", windowsHide: true });
   return { pages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1]), contents };
 }
+
+test("directory billing rules survive a client rename and preserve prior invoice versions", async ({ page, browser, baseURL, isMobile }, testInfo) => {
+  test.setTimeout(100_000);
+  page.setDefaultTimeout(15_000);
+  const owner = await signIn(page.request, baseURL);
+  const billing = await browser.newContext({ baseURL });
+  const email = `rules-billing-${randomUUID().slice(0, 12)}@example.com`;
+  const member = await signIn(billing.request, baseURL, email);
+  const headers = { Origin: baseURL };
+  try {
+    const agency = (await readJson(await page.request.post("/api/invoices/agencies", { headers, data: { name: "Northline Advisory" } }), 201)).id;
+    const url = (operation, id = agency) => `/api/invoices/${operation}?agency=${id}`;
+    const post = (operation, data) => page.request.post(url(operation), { headers, data });
+    const artifact = (id, format) => `${url(`version/${id}`)}&format=${format}`;
+    const requirements = { poRequired: true, compareHours: false, documents: ["Signed work order"] };
+    await readJson(await post("rule", { client: exampleInvoice.client.name, requirements }), 200);
+    const legacy = await readJson(await post("generate", { invoice: exampleInvoice }), 201);
+    const legacyBytes = await (await page.request.get(artifact(legacy.id, "pdf"))).body();
+    const previous = await readJson(await page.request.get(artifact(legacy.id, "snapshot")), 200);
+    expect(previous.findings.map(({ code }) => code)).toContain("PO_REQUIRED");
+    expect(previous.invoice.clientId).toBeUndefined();
+
+    const client = await readJson(await post("clients", { action: "create", details: exampleInvoice.client }), 201);
+    await page.goto("/workspace/invoice-designer");
+    const history = page.getByRole("region", { name: "Version history" });
+    const open = async (version) => {
+      page.once("dialog", (dialog) => dialog.accept());
+      await history.getByRole("listitem").filter({ hasText: `Version ${version}` }).getByRole("button", { name: "Open in editor" }).click();
+      await expect(page.getByText(`Version ${version} opened for editing.`, { exact: false })).toBeVisible();
+    };
+    await open(1);
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByLabel("Copy saved client").selectOption({ label: client.name });
+    const rules = page.locator("details").filter({ has: page.getByText("Client rules and evidence", { exact: true }) });
+    const summary = rules.locator("summary");
+    if (isMobile) await summary.tap();
+    else { await summary.focus(); await summary.press("Enter"); }
+    await expect(rules.getByText("No directory rules saved.", { exact: false })).toBeVisible();
+    await rules.getByLabel("Copy name-based rules").selectOption("meridian design");
+    await expect(rules.getByLabel("Purchase order required")).toBeChecked();
+    await expect(rules.getByLabel("Required documents, one per line")).toHaveValue("Signed work order");
+    await rules.getByRole("button", { name: "Save client rules" }).click();
+    await expect(rules.getByText("Rule revision 1.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Compliance review" }).getByText("Blocker", { exact: true })).toHaveCount(2, { timeout: 25_000 });
+    const save = page.getByRole("button", { name: "Save draft and generate PDF" });
+    await save.click();
+    await expect(page.getByText("Draft version 2 saved.", { exact: false })).toBeVisible({ timeout: 25_000 });
+    const linkedCatalog = await readJson(await page.request.get(url("catalog")), 200);
+    const linkedId = linkedCatalog.history.find(({ version }) => version === 2).id;
+    const linked = await readJson(await page.request.get(artifact(linkedId, "snapshot")), 200);
+    expect(linked.invoice.clientId).toBe(client.id);
+    expect(linked.findings).toEqual(previous.findings);
+
+    const renamed = await readJson(await post("clients", { action: "update", id: client.id, revision: client.revision,
+      details: { ...exampleInvoice.client, name: "Meridian Studio" },
+    }), 200);
+    await page.reload();
+    await open(2);
+    await expect(page.getByLabel("Client name", { exact: true })).toHaveValue("Meridian Design");
+    await summary.click();
+    await expect(rules.getByText(/Directory client.*Meridian Studio.*Rule revision 1/)).toBeVisible();
+    await expect(rules.getByLabel("Purchase order required")).toBeChecked();
+    const screenshot = { path: testInfo.outputPath(`client-rules-${testInfo.project.name}.png`), scale: "css" };
+    if (isMobile) {
+      await summary.evaluate((element) => {
+        const form = element.closest("form");
+        form.scrollIntoView({ block: "start" });
+        form.scrollTop += element.getBoundingClientRect().top - form.getBoundingClientRect().top;
+      });
+      await page.screenshot(screenshot);
+    } else await rules.screenshot(screenshot);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    const newer = { ...requirements, poRequired: false };
+    const edit = { clientId: client.id, expectedVersion: 1, requirements: newer };
+    expect(await readJson(await post("rule", edit), 200)).toEqual({ version: 2 });
+    expect(await readJson(await post("rule", edit), 200)).toEqual({ version: 2 });
+    expect((await readJson(await post("rule", { ...edit, requirements }), 409)).error.code).toBe("RULE_CHANGED");
+    const documents = rules.getByLabel("Required documents, one per line");
+    await documents.fill("Unsubmitted change");
+    await rules.getByRole("button", { name: "Save client rules" }).click();
+    await expect(rules.getByRole("button", { name: "Load latest rules" })).toBeVisible();
+    await expect(documents).toHaveValue("Unsubmitted change");
+    await rules.getByRole("button", { name: "Load latest rules" }).click();
+    await expect(rules.getByText("Rule revision 2.", { exact: false })).toBeVisible();
+    await expect(documents).toHaveValue("Signed work order");
+    const archived = await readJson(await post("clients", { action: "set_archived", id: client.id, revision: renamed.revision, archived: true }), 200);
+    expect(archived.archived).toBe(true);
+    expect((await readJson(await post("rule", { ...edit, requirements }), 409)).error.code).toBe("CLIENT_ARCHIVED");
+    const corrected = { ...linked.invoice, client: { ...linked.invoice.client, name: "Meridian Studio" } };
+    const updated = await readJson(await post("generate", { invoice: corrected }), 201);
+    const current = await readJson(await page.request.get(artifact(updated.id, "snapshot")), 200);
+    expect(current.findings.map(({ code }) => code)).toEqual(["DOCUMENT_MISSING"]);
+    expect((await readJson(await post("generate", { invoice: exampleInvoice }), 200)).id).toBe(legacy.id);
+    expect(await readJson(await page.request.get(artifact(legacy.id, "snapshot")), 200)).toEqual(previous);
+    expect(await readJson(await page.request.get(artifact(linkedId, "snapshot")), 200)).toEqual(linked);
+    expect((await (await page.request.get(artifact(legacy.id, "pdf"))).body()).equals(legacyBytes)).toBe(true);
+
+    await readJson(await post("memberships", { action: "grant", email }), 200);
+    expect((await billing.request.post(url("rule"), { headers, data: edit })).status()).toBe(403);
+    const memberPreview = await readJson(await billing.request.post(url("preview"), { headers, data: { invoice: corrected } }), 200);
+    expect(memberPreview.findings).toEqual(current.findings);
+    const otherAgency = (await readJson(await billing.request.post("/api/invoices/agencies", { headers, data: { name: "Separate Agency" } }), 201)).id;
+    expect((await billing.request.post(url("preview", otherAgency), { headers, data: { invoice: corrected } })).status()).toBe(404);
+    expect((await billing.request.post(url("rule", otherAgency), { headers, data: edit })).status()).toBe(404);
+  } finally {
+    await billing.close();
+    await cleanup(owner);
+    await cleanup(member);
+  }
+});
 
 test("clients stay agency-scoped and billing details can be copied into a draft", async ({ page, browser, baseURL, isMobile }, testInfo) => {
   test.setTimeout(85_000);

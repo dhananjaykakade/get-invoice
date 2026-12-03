@@ -9,7 +9,7 @@ import { getAuthConfig, getVerifiedUser } from "../auth/supabase";
 import { clientChange } from "../clients/contracts";
 import { changeClient, listClients } from "../clients/repository";
 import { agencyNameSchema, invoiceSchema, ruleSchema, templateSchema } from "./domain";
-import { createAgency, changeTemplate, generateDraft, InvoiceError, listAgencies, readCatalog, readVersion, reviewDraft, saveRule } from "./repository";
+import { createAgency, changeTemplate, generateDraft, InvoiceError, listAgencies, readCatalog, readVersion, reviewDraft, saveDirectoryRule, saveRule } from "./repository";
 import { previewInvoice, RenderError } from "./renderer";
 
 const uid = z.uuid();
@@ -22,13 +22,16 @@ const templateAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("delete"), id: uid }),
   z.strictObject({ action: z.literal("default"), id: uid }),
 ]);
-const ruleAction = z.strictObject({ client: z.string().trim().min(1).max(160), requirements: ruleSchema });
+const ruleAction = z.union([
+  z.strictObject({ client: z.string().trim().min(1).max(160), requirements: ruleSchema }),
+  z.strictObject({ clientId: uid, expectedVersion: z.int().nonnegative(), requirements: ruleSchema }),
+]);
 const draftAction = z.strictObject({ invoice: invoiceSchema });
 const agencyAction = z.strictObject({ name: agencyNameSchema });
 const downloads = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" } as const;
 const requests = new Map<string, { count: number; until: number }>();
 
-const requestLimits = { preview: 30, generate: 10, memberships: 20, clients: 20 };
+const requestLimits = { preview: 30, generate: 10, memberships: 20, clients: 20, rules: 20 };
 
 function limit(actor: string, kind: keyof typeof requestLimits) {
   const now = Date.now();
@@ -75,7 +78,8 @@ export async function handleInvoice(request: NextRequest, parts: string[]) {
     if (operation === "template" && write && parts.length === 1) return json(await changeTemplate(tenant, templateAction.parse(await readBody(request, 8_192))));
     if (operation === "rule" && write && parts.length === 1) {
       const body = ruleAction.parse(await readBody(request, 8_192));
-      return json(await saveRule(tenant, body.client, body.requirements));
+      limit(user.id, "rules");
+      return json("clientId" in body ? await saveDirectoryRule(tenant, body.clientId, body.expectedVersion, body.requirements) : await saveRule(tenant, body.client, body.requirements));
     }
     if ((operation === "preview" || operation === "generate") && write && parts.length === 1) {
       const { invoice } = draftAction.parse(await readBody(request, 1_080_000));

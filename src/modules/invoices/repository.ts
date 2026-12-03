@@ -37,6 +37,7 @@ export async function transaction<T>(actor: string, work: (db: PoolClient) => Pr
 export type Agency = { id: string; name: string; role: "owner" | "billing" };
 export type SavedTemplate = Template & { id: string; is_default: boolean };
 export type RuleVersion = { client_key: string; version: number; requirements: ClientRule };
+export type DirectoryRuleVersion = { client_id: string; version: number; requirements: ClientRule };
 export type HistoryEntry = { id: string; number: string; version: number; created_at: string; client: string; pages: number };
 
 export type Tenant = { actor: string; agency: string };
@@ -70,10 +71,11 @@ export function readCatalog(tenant: Tenant) {
     await requireMembership(db, tenant);
     const { rows: templates } = await db.query<SavedTemplate>("select id,name,settings,company,is_default from templates where agency_id=$1 order by is_default desc, name", [tenant.agency]);
     const { rows: rules } = await db.query<RuleVersion>("select distinct on (client_key) client_key,version,requirements from client_rules where agency_id=$1 order by client_key,version desc", [tenant.agency]);
+    const { rows: directoryRules } = await db.query<DirectoryRuleVersion>("select distinct on (client_id) client_id,version,requirements from directory_client_rules where agency_id=$1 order by client_id,version desc", [tenant.agency]);
     const { rows: history } = await db.query<HistoryEntry>(`select v.id,i.number,v.version,v.created_at,v.snapshot #>> '{invoice,client,name}' as client,
       (v.snapshot->>'pages')::int as pages from versions v join invoices i on i.agency_id=v.agency_id and i.id=v.invoice_id
       where v.agency_id=$1 order by v.created_at desc, v.id desc`, [tenant.agency]);
-    return { templates, rules, history };
+    return { templates, rules, directoryRules, history };
   });
 }
 
@@ -143,7 +145,35 @@ export function saveRule(tenant: Tenant, client: string, requirements: ClientRul
   });
 }
 
+export function saveDirectoryRule(tenant: Tenant, id: string, expectedVersion: number, requirements: ClientRule) {
+  return transaction(tenant.actor, async (db) => {
+    await requireMembership(db, tenant, true);
+    await agencyLock(db, tenant.agency, "rules");
+    const { rows: [client] } = await db.query<{ archived: boolean }>("select archived from clients where agency_id=$1 and id=$2 for share", [tenant.agency, id]);
+    if (!client) throw new InvoiceError(404, "CLIENT_NOT_FOUND");
+    if (client.archived) throw new InvoiceError(409, "CLIENT_ARCHIVED");
+    const { rows: [previous] } = await db.query<{ version: number; unchanged: boolean }>(
+      "select version, requirements = $3::jsonb as unchanged from directory_client_rules where agency_id=$1 and client_id=$2 order by version desc limit 1",
+      [tenant.agency, id, requirements]);
+    if (previous?.unchanged) return { version: previous.version };
+    if ((previous?.version ?? 0) !== expectedVersion) throw new InvoiceError(409, "RULE_CHANGED");
+    const { rows } = await db.query<{ count: number }>("select count(*)::int from directory_client_rules where agency_id=$1", [tenant.agency]);
+    if (rows[0].count >= 300) throw new InvoiceError(409, "RULE_QUOTA");
+    const version = (previous?.version ?? 0) + 1;
+    await db.query("insert into directory_client_rules (agency_id,client_id,version,requirements) values ($1,$2,$3,$4)",
+      [tenant.agency, id, version, requirements]);
+    await event(db, tenant, "rule.saved", id);
+    return { version };
+  });
+}
+
 async function currentRule(db: PoolClient, agency: string, invoice: Invoice) {
+  if (invoice.clientId) {
+    const client = await db.query("select 1 from clients where agency_id=$1 and id=$2", [agency, invoice.clientId]);
+    if (!client.rowCount) throw new InvoiceError(404, "CLIENT_NOT_FOUND");
+    const { rows } = await db.query<DirectoryRuleVersion>("select client_id,version,requirements from directory_client_rules where agency_id=$1 and client_id=$2 order by version desc limit 1", [agency, invoice.clientId]);
+    return rows[0] ?? null;
+  }
   const { rows } = await db.query<RuleVersion>("select client_key,version,requirements from client_rules where agency_id=$1 and client_key=$2 order by version desc limit 1", [agency,normalizeClientKey(invoice.client.name)]);
   return rows[0] ?? null;
 }
@@ -174,11 +204,13 @@ export function generateDraft(tenant: Tenant, invoice: Invoice) {
     const invoiceId = persisted[0]?.id ?? (await db.query<{ id: string }>("insert into invoices (agency_id,number) values ($1,$2) returning id", [tenant.agency,invoice.number])).rows[0].id;
     const snapshot = JSON.stringify({ invoice, findings: evaluate(invoice, rule?.requirements ?? null), totals: visibleTotals(invoice), pages: rendered.pages });
     if (quota[0].bytes + Buffer.byteLength(snapshot) + rendered.pdf.byteLength + Buffer.byteLength(rendered.tex) + rendered.zip.byteLength > 25_000_000) throw new InvoiceError(409, "VERSION_QUOTA");
+    const legacyRule = rule && "client_key" in rule ? rule : null;
+    const directoryRule = rule && "client_id" in rule ? rule : null;
     const result = await db.query<{ id: string; version: number }>(`insert into versions
-      (agency_id,invoice_id,actor_id,version,content_hash,renderer_revision,client_key,rule_version,snapshot,pdf,tex,source_zip)
-      select $1,$2,$3,coalesce(max(version),0)+1,$4,$5,$6,$7,$8,$9,$10,$11
+      (agency_id,invoice_id,actor_id,version,content_hash,renderer_revision,client_key,rule_version,snapshot,pdf,tex,source_zip,client_id,directory_rule_version)
+      select $1,$2,$3,coalesce(max(version),0)+1,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13
       from versions where agency_id=$1 and invoice_id=$2 returning id,version`,
-    [tenant.agency,invoiceId,tenant.actor,hash,revision,rule?.client_key ?? null,rule?.version ?? null,snapshot,rendered.pdf,rendered.tex,rendered.zip]);
+    [tenant.agency,invoiceId,tenant.actor,hash,revision,legacyRule?.client_key ?? null,legacyRule?.version ?? null,snapshot,rendered.pdf,rendered.tex,rendered.zip,invoice.clientId ?? null,directoryRule?.version ?? null]);
     await event(db, tenant, "draft.generated", result.rows[0].id);
     return { ...result.rows[0], reused: false };
   });

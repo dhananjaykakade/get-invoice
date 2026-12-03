@@ -38,7 +38,7 @@ export const invoiceSchema = z.strictObject({
   payment: text(700), bank: text(420), footer: text(500), conditions: text(700), signatory: text(120),
   assets: z.strictObject({ logo: asset, signature: asset, stamp: asset }),
   approvedHours: z.union([z.literal(""), decimal(3)]),
-  evidence: z.array(text(80)).max(8),
+  evidence: z.array(text(80)).max(8), clientId: z.uuid().transform((id) => id.toLowerCase()).optional(),
 }).check((context) => {
   if (context.issues.length) return;
   const invoice = context.value;

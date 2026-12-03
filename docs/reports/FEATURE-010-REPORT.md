@@ -1,6 +1,6 @@
 # FEATURE-010 · Client directory
 
-Status **Completed for local development**. Branch `feature/010-client-directory`. Implementation commit `dbc2cb39f053b5b5254e1e93a0711eb3b9c41b09`.
+Status **Approved**. Branch `feature/010-client-directory`. Implementation commit `dbc2cb39f053b5b5254e1e93a0711eb3b9c41b09`.
 
 ## Workflow
 
@@ -25,4 +25,4 @@ The directory uses the workspace navigation and command palette, a Radix table, 
 
 ## Next slice
 
-Client records have stable IDs. The designer still evaluates billing rules by the invoice client name, so a renamed client may need a policy under the new name. The proposed next slice is to link client rules to stable IDs while preserving older policy references.
+Stable client billing rules were approved as [FEATURE-011](FEATURE-011-REPORT.md).

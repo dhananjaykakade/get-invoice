@@ -58,7 +58,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 | --- | --- | --- | --- | --- | --- |
 | AGENCY-03 | Owner-managed agency memberships and tenant policies | P0 | COMPLETED | AUTH-02, DB-02 | Owners can grant, revoke and restore billing access. Unauthorized roster reads and writes are denied, and real access changes are audited. |
 | CLIENT-04 | Client management | P0 | COMPLETED | AGENCY-03 | Owners maintain and archive only their agency’s clients. Billing members can look up and copy active billing details into drafts. |
-| RULE-05 | Client directory requirements | P0 | NOT STARTED | CLIENT-04 | Link versioned PO, field and attachment rules to stable client identities. Designer rules currently use the client name. |
+| RULE-05 | Client directory requirements | P0 | COMPLETED | CLIENT-04 | Version PO, approved-hours and supporting-document rules by client ID. Preserve name-based policies and historical invoice references. |
 | INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |
 | TIME-07 | Import approved timesheet CSVs | P0 | NOT STARTED | CLIENT-04 | Validate rows, flag ambiguous mappings and deduplicate retries. |
 | REC-08 | Reconcile invoice lines and time | P0 | NOT STARTED | INV-06, TIME-07 | Explain mismatched hours, rates and amounts using exact units. |
