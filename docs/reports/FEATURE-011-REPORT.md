@@ -1,6 +1,6 @@
 # FEATURE-011 · Billing rules by client ID
 
-Branch `feature/011-client-billing-rules`. Implementation commit recorded after verification.
+Status **Completed for local development**. Branch `feature/011-client-billing-rules`. Implementation commit `d50f14158356063775ed3d5954afad760dbbacf5`.
 
 ## Workflow
 
