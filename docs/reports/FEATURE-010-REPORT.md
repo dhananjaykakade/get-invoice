@@ -1,6 +1,6 @@
 # FEATURE-010 · Client directory
 
-Branch `feature/010-client-directory`. Implementation commit recorded after verification.
+Status **Completed for local development**. Branch `feature/010-client-directory`. Implementation commit `dbc2cb39f053b5b5254e1e93a0711eb3b9c41b09`.
 
 ## Workflow
 
