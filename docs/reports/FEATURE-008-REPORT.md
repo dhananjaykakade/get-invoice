@@ -1,6 +1,6 @@
 # FEATURE-008 · Overleaf export instructions
 
-Branch `feature/008-overleaf-export-guide`. Implementation commit recorded after verification.
+Branch `feature/008-overleaf-export-guide`. Implementation commit `e2a0b0e777b1d1cf4e35696b09bf850d6041363d`.
 
 ## Workflow
 
