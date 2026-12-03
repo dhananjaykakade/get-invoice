@@ -1,6 +1,6 @@
 # FEATURE-009 · Owner-managed agency memberships
 
-Branch `feature/009-agency-memberships`. Implementation commit recorded after verification.
+Status **Completed for local development**. Branch `feature/009-agency-memberships`. Implementation commit `b9fc0a3698074fb4760cad31db5f03cdb523be6e`.
 
 ## Workflow
 
