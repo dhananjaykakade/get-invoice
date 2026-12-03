@@ -2,6 +2,8 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { membershipChange } from "../agencies/memberships";
+import { changeMembership, listMembers } from "../agencies/repository";
 import { AuthRequestError, readBody } from "../auth/http";
 import { getAuthConfig, getVerifiedUser } from "../auth/supabase";
 import { agencyNameSchema, invoiceSchema, ruleSchema, templateSchema } from "./domain";
@@ -24,12 +26,14 @@ const agencyAction = z.strictObject({ name: agencyNameSchema });
 const downloads = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" } as const;
 const requests = new Map<string, { count: number; until: number }>();
 
-function limit(actor: string, kind: "preview" | "generate") {
+const requestLimits = { preview: 30, generate: 10, memberships: 20 };
+
+function limit(actor: string, kind: keyof typeof requestLimits) {
   const now = Date.now();
   for (const [key, value] of requests) if (value.until <= now) requests.delete(key);
   const key = `${actor}:${kind}`;
   const existing = requests.get(key);
-  if ((existing?.count ?? 0) >= (kind === "preview" ? 30 : 10)) throw new InvoiceError(429, "RATE_LIMITED");
+  if ((existing?.count ?? 0) >= requestLimits[kind]) throw new InvoiceError(429, "RATE_LIMITED");
   requests.set(key, { count: (existing?.count ?? 0) + 1, until: existing?.until ?? now + 60_000 });
 }
 
@@ -53,6 +57,12 @@ export async function handleInvoice(request: NextRequest, parts: string[]) {
     if (!agency.success) throw new InvoiceError(400, "AGENCY_REQUIRED");
     const tenant = { actor: user.id, agency: agency.data };
 
+    if (operation === "memberships" && parts.length === 1) {
+      if (!write) return json(await listMembers(tenant));
+      const change = membershipChange.parse(await readBody(request));
+      limit(user.id, "memberships");
+      return json(await changeMembership(tenant, change));
+    }
     if (operation === "catalog" && !write && parts.length === 1) return json(await readCatalog(tenant));
     if (operation === "template" && write && parts.length === 1) return json(await changeTemplate(tenant, templateAction.parse(await readBody(request, 8_192))));
     if (operation === "rule" && write && parts.length === 1) {

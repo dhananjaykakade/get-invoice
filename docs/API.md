@@ -6,6 +6,8 @@ Routes live under `/api/invoices`. All requests require a verified Supabase sess
 | --- | --- |
 | `GET /agencies` | Array of `{ id, name, role }` for active memberships. |
 | `POST /agencies` | `{ name }` returns `{ id }` with `201`. Bootstrap is one owner agency per account. Repeated creation returns the existing agency. |
+| `GET /memberships` | Owner only. Returns members of the selected agency as `{ id, email, role, active }[]`. The email may be null. |
+| `POST /memberships` | Owner only. `{ action: "grant", email }` grants access to an eligible confirmed account. `{ action: "set_access", memberId, active }` revokes or restores a billing membership. Returns `{ changed }` with `200`. |
 | `GET /catalog` | `{ templates, rules, history }` for the selected agency. Rules include the latest revision per client; history lists saved draft versions. |
 | `POST /template` | Owner only. Send `{ action: "create", template }`, `{ action: "update", id, template }`, `{ action: "rename" | "duplicate", id, name }` or `{ action: "default" | "delete", id }`. `template` has `name`, `settings` and `company`. Returns `{ id }`. |
 | `POST /rule` | Owner only. `{ client, requirements: { poRequired, compareHours, documents } }` appends a policy version. Returns `{ version }`. |
@@ -18,6 +20,8 @@ The [strict invoice schema](../src/modules/invoices/domain.ts) is the input cont
 `settings.layout` accepts `ledger`, `letterhead`, `statement`, `compact` and `classic` for both drafts and saved templates.
 
 New source ZIPs include Overleaf import and XeLaTeX steps in `README.txt`. The README explains how to keep the referenced logo, signature and stamp PNGs beside `invoice.tex`. Saved versions return their original ZIP bytes.
+
+Membership POSTs accept at most 2,048 bytes and are limited to 20 requests per actor per minute per server process. Repeated grants for active billing members or repeated access-state changes return `changed: false`. `MEMBER_REVOKED` (`409`) directs owners to restore an inactive row. `ACCOUNT_NOT_FOUND` and `MEMBER_NOT_FOUND` return `404`; `OWNER_PROTECTED` and `OWNER_REQUIRED` return `403`. Inaccessible agencies return `404`. Already authorized work may finish after revocation. New agency requests require active membership.
 
 JSON errors use `{ error: { code, requestId, fields? } }`. Malformed inputs (`400`) may include field paths and messages. Missing session (`401`), forbidden origin or operation (`403`), inaccessible agency/entity (`404`), conflict or quota (`409`), oversized body (`413`), wrong media type (`415`), unsupported image or PDF layout (`422`), request rate (`429`) and temporary worker or database failure (`503`) have stable codes. Compile diagnostics and filesystem paths stay private.
 

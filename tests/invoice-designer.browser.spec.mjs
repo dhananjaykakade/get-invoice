@@ -11,14 +11,103 @@ import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
 const stack = getLocalSupabase();
 const admin = createClient(stack.API_URL, stack.SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
 
-async function signIn(request, origin) {
-  const email = `designer-${randomUUID().slice(0, 12)}@example.com`;
+async function signIn(request, origin, email = `designer-${randomUUID().slice(0, 12)}@example.com`) {
   const account = await admin.auth.admin.generateLink({ type: "magiclink", email });
   if (account.error || !account.data.user) throw new Error("Could not create local designer test user.");
   const { user, properties } = account.data;
   expect((await request.post("/api/auth/verify", { headers: { Origin: origin }, data: { email, code: properties.email_otp } })).status()).toBe(200);
   return user.id;
 }
+
+test("agency owners can grant, revoke and restore billing access", async ({ page, browser, baseURL, isMobile }, testInfo) => {
+  const email = `billing-${randomUUID().slice(0, 12)}@example.com`;
+  const owner = await signIn(page.request, baseURL, `owner-${randomUUID().slice(0, 12)}@example.com`);
+  const billing = await browser.newContext({ baseURL });
+  const member = await signIn(billing.request, baseURL, email);
+  const headers = { Origin: baseURL };
+  try {
+    const viewer = await billing.newPage();
+    await viewer.goto("/workspace/members");
+    await expect(viewer.getByRole("heading", { name: "Set up an agency first" })).toBeVisible();
+    const { id } = await readJson(await page.request.post("/api/invoices/agencies", { headers, data: { name: "Northline Advisory" } }), 201);
+    const endpoint = `/api/invoices/memberships?agency=${id}`;
+    const catalog = `/api/invoices/catalog?agency=${id}`;
+    const change = (data) => page.request.post(endpoint, { headers, data });
+    expect((await billing.request.get(endpoint)).status()).toBe(404);
+    await page.goto("/workspace");
+    let releaseRoster;
+    let simulateRosterFailure = true;
+    const rosterGate = new Promise((resolve) => { releaseRoster = resolve; });
+    await page.route((url) => `${url.pathname}${url.search}` === endpoint, async (route) => {
+      if (!simulateRosterFailure) return route.continue();
+      await rosterGate;
+      await route.fulfill({ status: 503, json: { error: { code: "WORKSPACE_UNAVAILABLE" } } });
+    });
+    if (isMobile) await page.getByRole("link", { name: "Members", exact: true }).tap();
+    else {
+      await page.keyboard.press("Control+k");
+      const command = page.getByRole("combobox", { name: "Search pages and sample invoices" });
+      await command.fill("Members");
+      await command.press("Enter");
+    }
+    await expect(page.getByRole("heading", { name: "Agency members" })).toBeVisible();
+    try {
+      await expect(page.getByRole("status", { name: "Loading roster" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Grant billing access" })).toBeDisabled();
+    } finally { simulateRosterFailure = false; releaseRoster(); }
+    await page.getByRole("button", { name: "Reload roster" }).click();
+    const roster = page.getByRole("list", { name: "Agency access roster" });
+    await expect(roster.getByRole("listitem")).toHaveCount(1);
+    expect((await change({ action: "set_access", memberId: owner, active: false })).status()).toBe(403);
+    expect((await page.request.post(endpoint, { headers: { Origin: "https://example.com" }, data: { action: "grant", email } })).status()).toBe(403);
+
+    const input = page.getByLabel("Account email");
+    const grant = page.getByRole("button", { name: "Grant billing access" });
+    await input.fill("missing@example.com");
+    await grant.click();
+    await expect(page.getByRole("alert").filter({ hasText: "No eligible verified account" })).toBeVisible();
+    await expect(input).toHaveValue("missing@example.com");
+    await input.fill(email.toUpperCase());
+    if (isMobile) await grant.tap();
+    else await input.press("Enter");
+    const row = roster.getByRole("listitem").filter({ hasText: email });
+    await expect(row).toContainText("Billing member");
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    expect(await readJson(await change({ action: "grant", email }), 200)).toEqual({ changed: false });
+    await expect(roster.getByRole("listitem")).toHaveCount(2);
+    expect((await billing.request.get(catalog)).status()).toBe(200);
+    expect((await billing.request.get(endpoint)).status()).toBe(403);
+    expect((await billing.request.post(endpoint, { headers, data: { action: "set_access", memberId: member, active: false } })).status()).toBe(403);
+    await viewer.reload();
+    await expect(viewer.getByRole("heading", { name: "Owner access required" })).toBeVisible();
+    await viewer.goto("/workspace/invoice-designer");
+    await expect(viewer.getByRole("heading", { name: "Edit draft" })).toBeVisible();
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`agency-members-${testInfo.project.name}.png`), scale: "css", fullPage: true });
+    const trigger = row.getByRole("button", { name: "Revoke access" });
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: "Revoke billing access?" });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await dialog.screenshot({ path: testInfo.outputPath(`revoke-membership-${testInfo.project.name}.png`), scale: "css" });
+    if (isMobile) await dialog.getByRole("button", { name: "Cancel" }).tap();
+    else await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await dialog.getByRole("button", { name: "Revoke access" }).click();
+    await expect(row.getByText("Revoked", { exact: true })).toBeVisible();
+    expect((await billing.request.get(catalog)).status()).toBe(404);
+    expect((await change({ action: "grant", email })).status()).toBe(409);
+    await row.getByRole("button", { name: "Restore access" }).click();
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    expect((await billing.request.get(catalog)).status()).toBe(200);
+  } finally {
+    await billing.close();
+    await cleanup(owner);
+    await cleanup(member);
+  }
+});
 
 async function cleanup(userId) {
   const db = new pg.Client({ connectionString: stack.DB_URL });

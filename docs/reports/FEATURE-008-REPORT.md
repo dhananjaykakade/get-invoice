@@ -1,6 +1,6 @@
 # FEATURE-008 · Overleaf export instructions
 
-Branch `feature/008-overleaf-export-guide`. Implementation commit `e2a0b0e777b1d1cf4e35696b09bf850d6041363d`.
+Status **Approved**. Branch `feature/008-overleaf-export-guide`. Implementation commit `e2a0b0e777b1d1cf4e35696b09bf850d6041363d`.
 
 ## Workflow
 
@@ -18,4 +18,4 @@ In **Version history**, the guide above the downloads explains how to import the
 
 ## Next slice
 
-Owner-managed memberships remains the next proposed workflow.
+Owner-managed memberships was approved as [FEATURE-009](FEATURE-009-REPORT.md).

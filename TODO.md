@@ -56,7 +56,7 @@ P0 = prerequisite or core correctness. P1 = pilot delivery. P2 = later optimizat
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| AGENCY-03 | Agency management and tenant policies | P0 | NOT STARTED | AUTH-02, DB-02 | Owners manage agency settings and unauthorized members are denied. |
+| AGENCY-03 | Owner-managed agency memberships and tenant policies | P0 | COMPLETED | AUTH-02, DB-02 | Owners can grant, revoke and restore billing access. Unauthorized roster reads and writes are denied, and real access changes are audited. |
 | CLIENT-04 | Client management | P0 | NOT STARTED | AGENCY-03 | Agency can create, edit and list only its clients. |
 | RULE-05 | Client directory requirements | P0 | NOT STARTED | CLIENT-04 | Link versioned PO, field and attachment rules to stable client identities. Designer rules currently use the client name. |
 | INV-06 | Invoice entry and original-file import | P0 | NOT STARTED | CLIENT-04 | Preserve sources, require review of extraction and retain exact amounts. |

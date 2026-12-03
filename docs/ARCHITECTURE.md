@@ -44,7 +44,7 @@ Use Server Components for agency views and Client Components only for interactio
 
 ## Identity and data model
 
-Build agency memberships on top of verified Supabase user IDs. Memberships associate a user with an agency and role. An owner manages settings and membership. A billing member prepares and reviews submissions. Document a permission matrix before implementing role-dependent actions. A selected agency ID from the client requires a membership check. Database RLS provides an independent boundary. Use user-scoped connections for request traffic. Test RLS under the actual application identity, not a database owner.
+Agency memberships use verified Supabase user IDs. At `/workspace/members`, an active owner can see the roster and grant, revoke or restore billing access. Billing members prepare and review invoices. The Route Handler checks the selected agency against the verified session, and the restricted role calls owner-gated PostgreSQL functions to list or change memberships. The [feature plan](plans/FEATURE-009.md) records the permission matrix.
 
 The designer implements agencies, memberships, private draft invoices, client-name-based rule versions and audit events. The shared compliance workflow still needs a client directory, original invoice and source document imports, approved time entries, validation runs and submission packets. Scope tenant-owned records by `agency_id` and carry it into compound references to prevent cross-agency writes. Store currency and exact precision. Record timesheet precision and approval provenance. Unknown approval or ambiguous project mappings create issues for review.
 

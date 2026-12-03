@@ -18,6 +18,8 @@ If you already have the local Supabase stack running, apply new migrations with 
 
 In **Invoice details**, use **Invoice layout** to preview Ledger, Letterhead, Statement, Compact or Classic. Agency owners can store a layout with their branding under **Saved templates**.
 
+Open **Members** to grant billing access to an existing verified account or revoke and restore access. For local development, provision a billing account with `pnpm dev:account billing-member@example.com` before granting access.
+
 For manual configuration, start Supabase with `pnpm run supabase start`, copy `.env.example` to `.env.local`, set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key, and run `pnpm dev`. Keep `APP_ORIGIN` identical to the browser URL. If a dev server is already running without Auth configuration, stop it before using `pnpm dev:local` or add the configuration to its `.env.local`. Use `pnpm dev:account billing@example.com` to provision a local account independently.
 
 The liveness response at `/api/health` works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.

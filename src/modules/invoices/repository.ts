@@ -11,7 +11,7 @@ export class InvoiceError extends Error {
 
 let pool: Pool | undefined;
 
-async function transaction<T>(actor: string, work: (db: PoolClient) => Promise<T>) {
+export async function transaction<T>(actor: string, work: (db: PoolClient) => Promise<T>) {
   const url = process.env.INVOICE_DATABASE_URL;
   if (!url) throw new InvoiceError(503, "WORKSPACE_UNAVAILABLE");
   pool ??= new Pool({ connectionString: url, max: 6, connectionTimeoutMillis: 4_000, idleTimeoutMillis: 10_000 });
@@ -39,9 +39,9 @@ export type SavedTemplate = Template & { id: string; is_default: boolean };
 export type RuleVersion = { client_key: string; version: number; requirements: ClientRule };
 export type HistoryEntry = { id: string; number: string; version: number; created_at: string; client: string; pages: number };
 
-type Tenant = { actor: string; agency: string };
+export type Tenant = { actor: string; agency: string };
 
-async function requireMembership(db: PoolClient, tenant: Tenant, ownerOnly = false) {
+export async function requireMembership(db: PoolClient, tenant: Tenant, ownerOnly = false) {
   const { rows } = await db.query<{ role: string }>("select role from memberships where agency_id=$1 and user_id=$2 and active", [tenant.agency, tenant.actor]);
   if (!rows[0]) throw new InvoiceError(404, "AGENCY_NOT_FOUND");
   if (ownerOnly && rows[0].role !== "owner") throw new InvoiceError(403, "OWNER_REQUIRED");
