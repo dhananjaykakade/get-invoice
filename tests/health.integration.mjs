@@ -26,7 +26,7 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   const id = "invoice-test-" + randomUUID();
   const socket = process.platform === "win32" ? "\\\\.\\pipe\\" + id : join(tmpdir(), id + ".sock");
   const child = fork(new URL("./fixtures/production-http.mjs", import.meta.url), [socket], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", SUPABASE_PUBLISHABLE_KEY: "" },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" },
   });
   const closed = once(child, "exit");
   t.after(async () => { child.kill(); await closed; });
@@ -44,5 +44,19 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   assert.match(unavailable.headers["cache-control"], /no-store/);
   assert.deepEqual(JSON.parse(unavailable.body), {
     error: { code: "AUTH_UNAVAILABLE", requestId: unavailable.headers["x-request-id"] },
+  });
+
+  const editor = await request(socket, "GET", "/freelancer/create");
+  // The loading boundary may stream the sign-in redirect in the HTML.
+  assert.ok(editor.status === 307 || editor.status === 200);
+  assert.match(editor.headers.location ?? editor.body, /\/freelancer\/sign-in/);
+  assert.doesNotMatch(editor.body, /Preview invoice/);
+  const freelancerSignIn = await request(socket, "GET", "/freelancer/sign-in");
+  assert.equal(freelancerSignIn.status, 200);
+  assert.match(freelancerSignIn.body, /Google sign-in is unavailable/);
+  const freelancerPreview = await request(socket, "POST", "/api/freelancer/preview");
+  assert.equal(freelancerPreview.status, 503);
+  assert.deepEqual(JSON.parse(freelancerPreview.body), {
+    error: { code: "AUTH_UNAVAILABLE", requestId: freelancerPreview.headers["x-request-id"] },
   });
 });

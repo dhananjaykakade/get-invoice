@@ -85,6 +85,12 @@ The agency preview and save handlers use the `agency-draft` presentation and kee
 
 The finished invoice service publishes the validated snapshot, PDF, TeX and source ZIP as one immutable account-owned document. The database and service enforce account scope. The internal web endpoint checks the verified session on every download and serves the bytes using a document UUID. Future adapters can reuse the publication and retrieval service with an account resolved from their own verified identity. The current implementation uses bounded private PostgreSQL storage. Hosted storage and delivery infrastructure remain release work. Existing agency history and its download URLs still read the original version records. [Download contract](API.md#private-finished-invoice-downloads)
 
+## Implemented freelancer onboarding
+
+The home page leads to the freelancer editor. A signed-out visitor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
+
+Clerk owns the freelancer identity. The preview flow keeps input in the editor and does not create an agency or a stored invoice version. Supabase still owns agency email-code sessions, memberships and draft downloads. A Clerk session alone cannot access the agency workspace. Saving finalized freelancer documents requires linking verified Clerk identities to private artifact ownership in the first-invoice slice. [FEATURE-014 plan](plans/FEATURE-014.md)
+
 ## Existing application boundary
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.

@@ -1,7 +1,19 @@
-import { NextRequest, NextResponse } from "next/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
+import { type NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { createAuthClient, getAuthConfig, isSessionCookie } from "./modules/auth/supabase";
+import { getFreelancerAuthConfig } from "./modules/freelancer/auth";
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const path = request.nextUrl.pathname;
+  if (path === "/freelancer" || path.startsWith("/freelancer/") || path.startsWith("/api/freelancer/")) {
+    const config = getFreelancerAuthConfig();
+    const response = config
+      ? await clerkMiddleware({ publishableKey: config.publishableKey, authorizedParties: [config.origin] })(request, event)
+      : NextResponse.next();
+    if (response instanceof Response) response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   const config = getAuthConfig();
   let response = NextResponse.next();
 
@@ -22,4 +34,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/workspace/:path*", "/api/invoices/:path*"] };
+export const config = { matcher: ["/workspace/:path*", "/api/invoices/:path*", "/freelancer/:path*", "/api/freelancer/:path*"] };

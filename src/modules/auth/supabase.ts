@@ -3,21 +3,10 @@ import "server-only";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { configuredUrl } from "./origin";
 
 function isLoopback(url: URL) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-}
-
-function configuredUrl(value: string | undefined): URL | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" && !(isLoopback(url) && url.protocol === "http:")) return null;
-    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
-    return url;
-  } catch {
-    return null;
-  }
 }
 
 export function getAuthConfig() {

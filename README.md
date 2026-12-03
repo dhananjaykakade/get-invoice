@@ -2,7 +2,7 @@
 
 Get Invoice is an API-first invoice generation platform with a free, watermark-free freelancer editor and a hosted `/v1/` API planned to deliver PDF and editable LaTeX from one generation engine. The shared engine is in place and the founder has approved the implementation backlog. [Architecture](docs/ARCHITECTURE.md) · [Execution tracker](TODO.md)
 
-The current checkout runs the agency workspace under the original Invoice Compliance name. Sign in with a provisioned email account to explore the sample review queue or use the private invoice designer to prepare, review, save and download a draft.
+The home page opens the freelancer flow. Continue with Google to enter and preview an invoice. The agency workspace keeps its existing Invoice Compliance name and provisioned email-code login at `/sign-in`.
 
 ## Run locally
 
@@ -29,6 +29,14 @@ For manual configuration, start Supabase with `pnpm run supabase start`, copy `.
 The liveness response at `/api/health` works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.
 
 On Windows, set `npm_config_node_linker=hoisted` if your environment disallows dependency symlinks. If Docker Desktop is running the Linux engine and commands use another context, set `DOCKER_CONTEXT=desktop-linux` for the session.
+
+### Freelancer Google sign-in
+
+1. Create or select a Clerk development application. Enable Google for sign-up and sign-in under **SSO connections**. Use Google as the freelancer app’s social provider and keep the onboarding requirements limited to the profile it supplies. Clerk supports shared Google credentials for development. [Clerk Google setup](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google)
+2. Add the matching `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to `.env.local`. Keep `APP_ORIGIN` identical to the browser URL, including its port. Keep the secret key server-side and out of Git.
+3. Restart the local app and open `/freelancer/sign-in`. Google sign-in or registration opens `/freelancer/create` directly. Fill in the invoice details, company, client and line items, then select **Preview invoice**. Preview uses the existing Docker renderer. Agency accounts can still open `/sign-in`.
+
+For the Clerk browser tests, load the development keys into the Playwright process environment and set `CLERK_E2E=1`. The opt-in tests create and clean up disposable development users. `pnpm test:ui freelancer.browser.spec.mjs` covers the Google handoff and the signed-in editor. Use a development app with Google enabled. The Google consent screen requires an interactive Google identity for a live round trip.
 
 ## Verify a checkout
 

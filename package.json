@@ -20,6 +20,7 @@
     "supabase": "pnpm --package=supabase@2.108.0 dlx supabase"
   },
   "dependencies": {
+    "@clerk/nextjs": "7.10.13",
     "@radix-ui/react-icons": "1.3.2",
     "@radix-ui/themes": "3.3.0",
     "@supabase/ssr": "0.12.7",
@@ -32,6 +33,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@clerk/testing": "2.3.12",
     "@playwright/test": "1.65.2",
     "@types/node": "20.19.43",
     "@types/pg": "8.23.1",
@@ -41,7 +43,8 @@
   },
   "pnpm": {
     "overrides": {
-      "postcss>source-map-js": "1.2.2"
+      "postcss>source-map-js": "1.2.2",
+      "standardwebhooks>@stablelib/ed25519": "2.1.1"
     }
   }
 }
