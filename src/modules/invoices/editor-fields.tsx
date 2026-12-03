@@ -30,8 +30,8 @@ export function Section({ title, expanded, children }: { title: string; expanded
   </details>;
 }
 
-export function InvoiceFields({ invoice, update, fail, totals }: {
-  invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[];
+export function InvoiceFields({ invoice, update, fail, totals, children }: {
+  invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[]; children?: ReactNode;
 }) {
   const layoutHint = useId();
   function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: { type?: "date"; multiline?: boolean; numeric?: boolean }) {
@@ -91,6 +91,7 @@ export function InvoiceFields({ invoice, update, fail, totals }: {
         {([ ["email", "Company email"], ["phone", "Phone"], ["website", "Website"], ["taxId", "Company tax ID"] ] as const).map(([key, label]) =>
           <Field key={key} label={label} value={invoice.company[key]} change={(value) => update({ company: { ...invoice.company, [key]: value } })} />)}
       </div>
+      {children}
       <Field label="Client name" value={invoice.client.name} change={(name) => update({ client: { ...invoice.client, name } })} />
       <Field label="Billing address" value={invoice.client.address} multiline change={(address) => update({ client: { ...invoice.client, address } })} />
       <div className="designer-pair">

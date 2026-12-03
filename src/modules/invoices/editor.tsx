@@ -3,6 +3,7 @@
 import { Badge, Button, Callout } from "@radix-ui/themes";
 import { FileTextIcon, InfoCircledIcon } from "@radix-ui/react-icons";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { ClientRecord } from "../clients/contracts";
 import { invoiceSchema, newInvoice, visibleTotals, type ClientRule, type Invoice, type InvoiceFinding } from "./domain";
 import { Field, InvoiceFields, Section } from "./editor-fields";
 import type { Agency, SavedTemplate, RuleVersion, HistoryEntry } from "./repository";
@@ -42,6 +43,8 @@ export function InvoiceDesigner({ today }: { today: string }) {
   const [agencyId, setAgencyId] = useState("");
   const [agencyName, setAgencyName] = useState("");
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [savedClients, setSavedClients] = useState<ClientRecord[]>([]);
+  const [clientLoadFailed, setClientLoadFailed] = useState(false);
   const [invoice, setInvoice] = useState<Invoice>(() => newInvoice(today));
   const [templateId, setTemplateId] = useState("");
   const [templateName, setTemplateName] = useState("");
@@ -94,6 +97,15 @@ export function InvoiceDesigner({ today }: { today: string }) {
     return () => { live = false; };
   }, [agencyId]);
 
+  useEffect(() => {
+    if (!agencyId) return;
+    const controller = new AbortController();
+    void request<ClientRecord[]>("clients", agencyId, undefined, controller.signal).then((data) => {
+      if (!controller.signal.aborted) setSavedClients(data.filter(({ archived }) => !archived));
+    }).catch(() => { if (!controller.signal.aborted) setClientLoadFailed(true); });
+    return () => controller.abort();
+  }, [agencyId]);
+
   const matchedRule = catalog?.rules.find(({ client_key }) => client_key === invoice.client.name.trim().toLowerCase());
   useEffect(() => {
     setRule(matchedRule?.requirements ?? emptyRule);
@@ -143,7 +155,17 @@ export function InvoiceDesigner({ today }: { today: string }) {
     if (!window.confirm("Switch agencies? Unsaved edits in this editor will be cleared.")) return;
     setInvoice(newInvoice(today)); setCatalog(null); setPreview(null); setRenderedInput(null); setPreviewError("");
     setPageIndex(0); setTemplateId(""); setTemplateName(""); setEvidenceText(""); setFeedback(""); setSuccess(""); setFieldErrors([]);
+    setSavedClients([]); setClientLoadFailed(false);
     setAgencyId(id);
+  }
+
+  function copyClient(id: string) {
+    const saved = savedClients.find((client) => client.id === id);
+    if (!saved) return;
+    const { name, address, email, taxId } = saved;
+    const client = { name, address, email, taxId };
+    if (Object.values(invoice.client).some(Boolean) && !window.confirm("Replace this draft’s client details? Review any purchase order, hours and evidence entered for the previous client.")) return;
+    setInvoice((current) => ({ ...current, client }));
   }
 
   function applyTemplate(id: string) {
@@ -229,7 +251,15 @@ export function InvoiceDesigner({ today }: { today: string }) {
     {agency && <div className="designer-split">
       <form id="invoice-draft-form" className="designer-form" onSubmit={generate}>
         <div className="designer-panel-heading"><h2>Edit draft</h2><Badge variant="outline" color="gray">Draft</Badge><a className="designer-mobile-jump" href="#preview-title">Preview</a></div>
-        <InvoiceFields invoice={invoice} update={(patch) => setInvoice((current) => ({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }))} fail={setFeedback} totals={totals?.lines} />
+        <InvoiceFields invoice={invoice} update={(patch) => setInvoice((current) => ({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }))} fail={setFeedback} totals={totals?.lines}>
+          {savedClients.length > 0 && <label className="designer-field">Copy saved client
+            <select value="" onChange={(event) => copyClient(event.target.value)}>
+              <option value="">Select a client</option>
+              {savedClients.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>}
+          {clientLoadFailed && <p className="designer-muted">Saved clients are unavailable. You can enter the billing details below.</p>}
+        </InvoiceFields>
         <Section title="Client rules and evidence">
           <p className="designer-muted">Rules are saved for the current client name. Entered evidence still requires review before submission.</p>
           <label className="designer-check"><input type="checkbox" checked={rule.poRequired} disabled={agency.role !== "owner"} onChange={(e) => setRule({ ...rule, poRequired: e.target.checked })} /> Purchase order required</label>

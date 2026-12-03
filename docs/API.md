@@ -8,6 +8,8 @@ Routes live under `/api/invoices`. All requests require a verified Supabase sess
 | `POST /agencies` | `{ name }` returns `{ id }` with `201`. Bootstrap is one owner agency per account. Repeated creation returns the existing agency. |
 | `GET /memberships` | Owner only. Returns members of the selected agency as `{ id, email, role, active }[]`. The email may be null. |
 | `POST /memberships` | Owner only. `{ action: "grant", email }` grants access to an eligible confirmed account. `{ action: "set_access", memberId, active }` revokes or restores a billing membership. Returns `{ changed }` with `200`. |
+| `GET /clients` | Active agency members can list the selected agency’s client records and their archive status. Each record has `id`, `revision`, `archived`, `name`, `address`, `email` and `taxId`. |
+| `POST /clients` | Owner only. `{ action: "create", details }` returns the created record (`201`). `{ action: "update", id, revision, details }` and `{ action: "set_archived", id, revision, archived }` return the current record (`200`). `details` uses the four invoice client fields. |
 | `GET /catalog` | `{ templates, rules, history }` for the selected agency. Rules include the latest revision per client; history lists saved draft versions. |
 | `POST /template` | Owner only. Send `{ action: "create", template }`, `{ action: "update", id, template }`, `{ action: "rename" | "duplicate", id, name }` or `{ action: "default" | "delete", id }`. `template` has `name`, `settings` and `company`. Returns `{ id }`. |
 | `POST /rule` | Owner only. `{ client, requirements: { poRequired, compareHours, documents } }` appends a policy version. Returns `{ version }`. |
@@ -22,6 +24,8 @@ The [strict invoice schema](../src/modules/invoices/domain.ts) is the input cont
 New source ZIPs include Overleaf import and XeLaTeX steps in `README.txt`. The README explains how to keep the referenced logo, signature and stamp PNGs beside `invoice.tex`. Saved versions return their original ZIP bytes.
 
 Membership POSTs accept at most 2,048 bytes and are limited to 20 requests per actor per minute per server process. Repeated grants for active billing members or repeated access-state changes return `changed: false`. `MEMBER_REVOKED` (`409`) directs owners to restore an inactive row. `ACCOUNT_NOT_FOUND` and `MEMBER_NOT_FOUND` return `404`; `OWNER_PROTECTED` and `OWNER_REQUIRED` return `403`. Inaccessible agencies return `404`. Already authorized work may finish after revocation. New agency requests require active membership.
+
+Client POSTs accept at most 8,192 bytes and are limited to 20 requests per actor per minute per server process. Duplicate names, stale revisions and edits to archived clients return `409` with `NAME_OR_VERSION_EXISTS`, `CLIENT_CHANGED` and `CLIENT_ARCHIVED`, respectively. A foreign or unknown client returns `CLIENT_NOT_FOUND` (`404`). Sending the existing archive state returns the current record without adding an audit event.
 
 JSON errors use `{ error: { code, requestId, fields? } }`. Malformed inputs (`400`) may include field paths and messages. Missing session (`401`), forbidden origin or operation (`403`), inaccessible agency/entity (`404`), conflict or quota (`409`), oversized body (`413`), wrong media type (`415`), unsupported image or PDF layout (`422`), request rate (`429`) and temporary worker or database failure (`503`) have stable codes. Compile diagnostics and filesystem paths stay private.
 

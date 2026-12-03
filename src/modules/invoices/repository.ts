@@ -83,7 +83,7 @@ async function agencyLock(db: PoolClient, agency: string, section: string) {
   if (section === "versions") await db.query("set local statement_timeout = '6s'");
 }
 
-async function event(db: PoolClient, tenant: Tenant, action: string, subject: string) {
+export async function event(db: PoolClient, tenant: Tenant, action: string, subject: string) {
   await db.query("insert into events (agency_id,actor_id,action,subject) values ($1,$2,$3,$4)", [tenant.agency,tenant.actor,action,subject]);
 }
 

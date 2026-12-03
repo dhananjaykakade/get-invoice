@@ -6,6 +6,8 @@ import { membershipChange } from "../agencies/memberships";
 import { changeMembership, listMembers } from "../agencies/repository";
 import { AuthRequestError, readBody } from "../auth/http";
 import { getAuthConfig, getVerifiedUser } from "../auth/supabase";
+import { clientChange } from "../clients/contracts";
+import { changeClient, listClients } from "../clients/repository";
 import { agencyNameSchema, invoiceSchema, ruleSchema, templateSchema } from "./domain";
 import { createAgency, changeTemplate, generateDraft, InvoiceError, listAgencies, readCatalog, readVersion, reviewDraft, saveRule } from "./repository";
 import { previewInvoice, RenderError } from "./renderer";
@@ -26,7 +28,7 @@ const agencyAction = z.strictObject({ name: agencyNameSchema });
 const downloads = { pdf: "application/pdf", tex: "text/plain; charset=utf-8", zip: "application/zip" } as const;
 const requests = new Map<string, { count: number; until: number }>();
 
-const requestLimits = { preview: 30, generate: 10, memberships: 20 };
+const requestLimits = { preview: 30, generate: 10, memberships: 20, clients: 20 };
 
 function limit(actor: string, kind: keyof typeof requestLimits) {
   const now = Date.now();
@@ -62,6 +64,12 @@ export async function handleInvoice(request: NextRequest, parts: string[]) {
       const change = membershipChange.parse(await readBody(request));
       limit(user.id, "memberships");
       return json(await changeMembership(tenant, change));
+    }
+    if (operation === "clients" && parts.length === 1) {
+      if (!write) return json(await listClients(tenant));
+      const change = clientChange.parse(await readBody(request, 8_192));
+      limit(user.id, "clients");
+      return json(await changeClient(tenant, change), change.action === "create" ? 201 : 200);
     }
     if (operation === "catalog" && !write && parts.length === 1) return json(await readCatalog(tenant));
     if (operation === "template" && write && parts.length === 1) return json(await changeTemplate(tenant, templateAction.parse(await readBody(request, 8_192))));

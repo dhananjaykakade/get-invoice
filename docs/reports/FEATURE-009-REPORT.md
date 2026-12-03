@@ -1,6 +1,6 @@
 # FEATURE-009 · Owner-managed agency memberships
 
-Status **Completed for local development**. Branch `feature/009-agency-memberships`. Implementation commit `b9fc0a3698074fb4760cad31db5f03cdb523be6e`.
+Status **Approved**. Branch `feature/009-agency-memberships`. Implementation commit `b9fc0a3698074fb4760cad31db5f03cdb523be6e`.
 
 ## Workflow
 
@@ -25,4 +25,4 @@ See the [feature plan](../plans/FEATURE-009.md), [API](../API.md) and [database 
 
 ## Boundaries and next slice
 
-Granting access requires an existing confirmed email account. Invitations, ownership transfer, billing role changes and broader agency settings are outside this slice. Client management is the next proposed slice, pending approval.
+Granting access requires an existing confirmed email account. Invitations, ownership transfer, billing role changes and broader agency settings are outside this slice. Client management was approved as [FEATURE-010](FEATURE-010-REPORT.md).

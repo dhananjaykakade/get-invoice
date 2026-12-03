@@ -22,7 +22,7 @@ export const settingsSchema = z.strictObject({
 export const companySchema = z.strictObject({
   name: requiredText(160), address: text(420), email, phone: text(70), website: text(150), taxId: text(100),
 });
-const clientSchema = z.strictObject({ name: requiredText(160), address: text(420), email, taxId: text(100) });
+export const clientSchema = z.strictObject({ name: requiredText(160), address: text(420), email, taxId: text(100) });
 const lineSchema = z.strictObject({
   description: requiredText(420), quantity: decimal(3).refine((value) => scaled(value, 3) > 0n, "Quantity must be greater than zero."),
   unit: text(20), unitPrice: decimal(3), tax: percent, discount: percent,

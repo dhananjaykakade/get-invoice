@@ -20,6 +20,8 @@ In **Invoice details**, use **Invoice layout** to preview Ledger, Letterhead, St
 
 Open **Members** to grant billing access to an existing verified account or revoke and restore access. For local development, provision a billing account with `pnpm dev:account billing-member@example.com` before granting access.
 
+Open **Clients** to find billing details. Agency owners can add, edit, archive and restore records. In Invoice designer, use **Copy saved client** in **Company and client** to fill the current draft from an active record.
+
 For manual configuration, start Supabase with `pnpm run supabase start`, copy `.env.example` to `.env.local`, set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key, and run `pnpm dev`. Keep `APP_ORIGIN` identical to the browser URL. If a dev server is already running without Auth configuration, stop it before using `pnpm dev:local` or add the configuration to its `.env.local`. Use `pnpm dev:account billing@example.com` to provision a local account independently.
 
 The liveness response at `/api/health` works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.

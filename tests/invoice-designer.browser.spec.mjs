@@ -114,7 +114,7 @@ async function cleanup(userId) {
   await db.connect();
   try {
     await db.query("BEGIN");
-    for (const table of ["events", "versions", "invoices", "templates", "client_rules", "memberships"]) {
+    for (const table of ["events", "versions", "invoices", "templates", "client_rules", "clients", "memberships"]) {
       await db.query(`DELETE FROM invoice_workbench.${table} WHERE agency_id IN (SELECT id FROM invoice_workbench.agencies WHERE owner_id = $1)`, [userId]);
     }
     await db.query("DELETE FROM invoice_workbench.agencies WHERE owner_id = $1", [userId]);
@@ -136,6 +136,143 @@ function inspectPdf(bytes, path) {
   const contents = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", path, "-"], { encoding: "utf8", windowsHide: true });
   return { pages: Number(info.match(/^Pages:\s+(\d+)/m)?.[1]), contents };
 }
+
+test("clients stay agency-scoped and billing details can be copied into a draft", async ({ page, browser, baseURL, isMobile }, testInfo) => {
+  test.setTimeout(85_000);
+  page.setDefaultTimeout(12_000);
+  const email = `client-billing-${randomUUID().slice(0, 12)}@example.com`;
+  const owner = await signIn(page.request, baseURL);
+  const billing = await browser.newContext({ baseURL });
+  const member = await signIn(billing.request, baseURL, email);
+  const headers = { Origin: baseURL };
+  const client = { name: "Meridian Design", address: "45 River Road\nProvidence, RI 02903", email: "billing@meridian.example.com", taxId: "TIN-2049" };
+  try {
+    const { id } = await readJson(await page.request.post("/api/invoices/agencies", { headers, data: { name: "Northline Advisory" } }), 201);
+    const endpoint = `/api/invoices/clients?agency=${id}`;
+    const change = (data) => page.request.post(endpoint, { headers, data });
+    const list = async () => readJson(await page.request.get(endpoint), 200);
+    expect((await billing.request.get(endpoint)).status()).toBe(404);
+    await readJson(await page.request.post(`/api/invoices/memberships?agency=${id}`, { headers, data: { action: "grant", email } }), 200);
+
+    let release;
+    let simulateFailure = true;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route((url) => `${url.pathname}${url.search}` === endpoint, async (route) => {
+      if (!simulateFailure) return route.continue();
+      await gate;
+      await route.fulfill({ status: 503, json: { error: { code: "WORKSPACE_UNAVAILABLE" } } });
+    });
+    await page.goto("/workspace");
+    try {
+      if (isMobile) await page.getByRole("link", { name: "Clients", exact: true }).tap();
+      else {
+        await page.keyboard.press("Control+k");
+        const command = page.getByRole("combobox", { name: "Search pages and sample invoices" });
+        await command.fill("Clients");
+        await command.press("Enter");
+      }
+      await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Loading client directory" })).toBeVisible();
+    } finally { simulateFailure = false; release(); }
+    await page.getByRole("button", { name: "Retry directory" }).click();
+    await expect(page.getByText("No client records yet.")).toBeVisible();
+
+    const add = page.getByRole("button", { name: "Add client" });
+    await add.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("Client name")).toBeFocused();
+    await dialog.getByRole("button", { name: "Save client" }).click();
+    await expect(dialog.getByLabel("Client name")).toHaveAttribute("aria-invalid", "true");
+    await dialog.getByLabel("Client name").fill(client.name);
+    await dialog.getByLabel("Billing address").fill(client.address);
+    await dialog.getByLabel("Billing email").fill(client.email);
+    await dialog.getByLabel("Tax registration number").fill(client.taxId);
+    await dialog.getByRole("button", { name: "Save client" }).click();
+    await expect(page.getByText("Client added.")).toBeVisible();
+    const [created] = await list();
+    const search = page.getByRole("textbox", { name: "Search clients" });
+    await search.fill("not listed");
+    await expect(page.getByText("No clients match your search or status filter.")).toBeVisible();
+    await search.fill("tin-2049");
+    await expect(page.getByRole("rowheader", { name: client.name })).toBeVisible();
+    await search.fill("");
+
+    await add.click();
+    await dialog.getByLabel("Client name").fill(client.name.toUpperCase());
+    await dialog.getByRole("button", { name: "Save client" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("A client with this name already exists.");
+    await expect(dialog.getByLabel("Client name")).toHaveValue(client.name.toUpperCase());
+    if (isMobile) await dialog.getByRole("button", { name: "Cancel" }).tap();
+    else await page.keyboard.press("Escape");
+    await expect(add).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`clients-${testInfo.project.name}.png`), scale: "css", fullPage: true });
+
+    const viewer = await billing.newPage();
+    await viewer.goto("/workspace/clients");
+    await expect(viewer.getByRole("rowheader", { name: client.name })).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Add client" })).toHaveCount(0);
+    await viewer.getByRole("button", { name: `View ${client.name}` }).click();
+    await expect(viewer.getByRole("dialog").getByLabel("Billing email")).toHaveAttribute("readonly", "");
+    expect((await billing.request.post(endpoint, { headers, data: { action: "create", details: client } })).status()).toBe(403);
+    await viewer.goto("/workspace/invoice-designer");
+    await viewer.getByLabel("Copy saved client").selectOption({ label: client.name });
+    await expect(viewer.getByLabel("Client name")).toHaveValue(client.name);
+    await expect(viewer.getByLabel("Billing address")).toHaveValue(client.address);
+    await expect(viewer.getByLabel("Client email")).toHaveValue(client.email);
+    await expect(viewer.getByLabel("Client tax ID")).toHaveValue(client.taxId);
+    const draft = await readJson(await billing.request.post(`/api/invoices/generate?agency=${id}`, { headers, data: { invoice: { ...exampleInvoice, client } } }), 201);
+
+    await page.getByRole("button", { name: `Edit ${client.name}` }).click();
+    await dialog.screenshot({ path: testInfo.outputPath(`edit-client-${testInfo.project.name}.png`), scale: "css" });
+    const name = "Meridian Studio";
+    await dialog.getByLabel("Client name").fill(name);
+    await dialog.getByRole("button", { name: "Save client" }).click();
+    await expect(page.getByRole("rowheader", { name })).toBeVisible();
+    const update = await change({ action: "update", id: created.id, revision: created.revision, details: client });
+    expect((await readJson(update, 409)).error.code).toBe("CLIENT_CHANGED");
+    const snapshot = await readJson(await billing.request.get(`/api/invoices/version/${draft.id}?agency=${id}&format=snapshot`), 200);
+    expect(snapshot.invoice.client).toEqual(client);
+
+    await page.getByRole("button", { name: `Edit ${name}` }).click();
+    await dialog.getByRole("button", { name: "Archive client" }).click();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog.getByRole("heading", { name: "Edit client" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Archive client" }).click();
+    await dialog.getByRole("button", { name: "Confirm archive" }).click();
+    await expect(page.getByText("Client archived.")).toBeVisible();
+    await expect(page.getByRole("rowheader", { name })).toHaveCount(0);
+    const alternative = await readJson(await change({ action: "create", details: { ...client, name: "Beacon Media" } }), 201);
+    await viewer.reload();
+    const picker = viewer.getByLabel("Copy saved client");
+    await expect(picker.locator("option").filter({ hasText: alternative.name })).toHaveCount(1);
+    await expect(picker.locator("option").filter({ hasText: name })).toHaveCount(0);
+    await page.getByLabel("Status", { exact: true }).selectOption("archived");
+    await page.getByRole("button", { name: `View ${name}` }).click();
+    await dialog.getByRole("button", { name: "Restore client" }).click();
+    await expect(page.getByText("Client restored.")).toBeVisible();
+    expect(await list()).toEqual([alternative, { ...created, name, revision: 4 }]);
+    await viewer.reload();
+    await expect(picker.locator("option").filter({ hasText: name })).toHaveCount(1);
+    const { id: other } = await readJson(await billing.request.post("/api/invoices/agencies", { headers, data: { name: "Separate Agency" } }), 201);
+    expect(await readJson(await billing.request.get(`/api/invoices/clients?agency=${other}`), 200)).toEqual([]);
+    const foreign = await billing.request.post(`/api/invoices/clients?agency=${other}`, { headers,
+      data: { action: "set_archived", id: created.id, revision: 4, archived: true },
+    });
+    expect((await readJson(foreign, 404)).error.code).toBe("CLIENT_NOT_FOUND");
+    const db = new pg.Client({ connectionString: stack.DB_URL });
+    await db.connect();
+    try {
+      const { rows } = await db.query("select action, actor_id from invoice_workbench.events where agency_id=$1 and subject=$2 order by action", [id, created.id]);
+      expect(rows).toEqual(["archived", "created", "restored", "updated"].map((action) => ({ action: `client.${action}`, actor_id: owner })));
+    } finally { await db.end(); }
+  } finally {
+    await billing.close();
+    await cleanup(owner);
+    await cleanup(member);
+  }
+});
 
 test("the editor renders, validates and downloads an agency draft", async ({ page, baseURL, isMobile }, testInfo) => {
   test.setTimeout(115_000);
