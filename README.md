@@ -26,6 +26,8 @@ Open **Clients** to find billing details. Agency owners can add, edit, archive a
 
 For manual configuration, start Supabase with `pnpm run supabase start`, copy `.env.example` to `.env.local`, set `SUPABASE_PUBLISHABLE_KEY` to the local publishable key, and run `pnpm dev`. Keep `APP_ORIGIN` identical to the browser URL. If a dev server is already running without Auth configuration, stop it before using `pnpm dev:local` or add the configuration to its `.env.local`. Use `pnpm dev:account billing@example.com` to provision a local account independently.
 
+Run one dev server on port 3000. If Get Invoice is already open at `http://localhost:3000`, use that instance or stop it with Ctrl+C in its terminal before restarting.
+
 The liveness response at `/api/health` works without identity configuration. Stop the local stack with `pnpm run supabase stop` when finished.
 
 On Windows, set `npm_config_node_linker=hoisted` if your environment disallows dependency symlinks. If Docker Desktop is running the Linux engine and commands use another context, set `DOCKER_CONTEXT=desktop-linux` for the session.

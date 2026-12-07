@@ -72,6 +72,13 @@ test.describe("Clerk development flow", () => {
       await expect(page.getByLabel("Invoice number")).toHaveValue("");
       await expect(page.getByLabel("Due date")).toHaveAccessibleDescription("The last day your client can pay on time.");
       await page.screenshot({ path: testInfo.outputPath(`freelancer-empty-${testInfo.project.name}.png`), scale: "css" });
+      const invoiceNumber = page.getByLabel("Invoice number");
+      if (isMobile) await invoiceNumber.tap();
+      else await page.locator("#invoice-details > summary").press("Tab");
+      await expect(invoiceNumber).toBeFocused();
+      await expect(invoiceNumber).toHaveCSS("outline-style", "none");
+      await expect(page.locator(".freelancer-input:focus-within")).toHaveCSS("outline-width", "2px");
+      await page.locator("#invoice-details").screenshot({ path: testInfo.outputPath(`freelancer-focus-${testInfo.project.name}.png`), scale: "css" });
       if (isMobile) {
         await page.locator("#invoice-details").screenshot({ path: testInfo.outputPath("freelancer-details-mobile.png"), scale: "css" });
       }

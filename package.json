@@ -7,7 +7,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3000",
     "dev:local": "node --experimental-strip-types scripts/dev-local.mjs",
     "dev:account": "node --experimental-strip-types scripts/provision-local-account.mjs",
     "build": "next build --webpack",

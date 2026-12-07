@@ -40,7 +40,8 @@
 .freelancer-form .freelancer-field { min-width: 0; gap: var(--space-2); font-family: var(--default-font-family); }
 .freelancer-form .freelancer-field label { font: inherit; font-weight: 600; font-size: .875rem; color: var(--ink); }
 .freelancer-form .freelancer-input, .freelancer-form .freelancer-textarea { min-height: var(--control-height); background: var(--surface); border-radius: var(--radius); color: var(--ink); }
-.freelancer-form .freelancer-field :is(input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.freelancer-form :is(.freelancer-input, .freelancer-textarea):focus-within { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: none; }
+.freelancer-form :is(.freelancer-input, .freelancer-textarea) :is(input, textarea):focus { outline: none; }
 .freelancer-form .freelancer-preview-action { min-height: var(--control-height); padding-inline: var(--space-4); border-radius: var(--radius); font-weight: 650; }
 .freelancer-form .freelancer-preview-action:not(:disabled) { background: var(--accent); color: white; }
 .freelancer-form .freelancer-preview-action:not(:disabled):hover { background: var(--accent-hover); }
