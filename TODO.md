@@ -20,7 +20,7 @@ Continue with approved freelancer features and verify the web release under DEP-
 | WEB-11 | Calculate invoice tax with country references | P1 | COMPLETED | WEB-06 | Offer verified country references and manual rates. Apply explicit line-item rates and render the same amounts in PDF, LaTeX and preview. |
 | WEB-12 | Save freelancer company and client details | P1 | COMPLETED | WEB-07 | Save and reuse private, account-scoped contacts in the worksheet. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
 | WEB-13 | Select and calculate tax on individual line items | P1 | COMPLETED | WEB-11 | Search country references, enter custom rates and show split GST amounts consistently. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
-| WEB-14 | Find and re-download saved freelancer invoices | P1 | IN PROGRESS | WEB-07 | Find saved invoices by number or client. Download original artifacts on desktop and mobile with Clerk ownership checks. |
+| WEB-14 | Find and re-download saved freelancer invoices | P1 | COMPLETED | WEB-07 | Find saved invoices by number or client. Download original artifacts on desktop and mobile with Clerk ownership checks. [FEATURE-020](docs/reports/FEATURE-020-REPORT.md) |
 
 ## Hosted API and developer tools
 
