@@ -2,11 +2,11 @@
 
 ## Founder-locked product direction
 
-Get Invoice is an API-first invoice generation platform. Freelancers get a free, no-watermark invoice creator. Developers integrate with an HTTPS REST API operated by Get Invoice, starting at `/v1/`. Prioritize adoption, developer experience and usefulness. The locked decisions require explicit founder authorization to change. The founder approved the MVP backlog and started with the shared generation foundation. [Decision records](DECISIONS.md) · [Execution tracker](../TODO.md)
+Get Invoice launches a free, watermark-free invoice creator for freelancers. Complete the approved web workflows, verify the web release and learn from real usage. The founder approves the transition to public API work after seeing initial user adoption. The later API remains a Get Invoice-operated HTTPS REST service under `/v1/`, built on the same generation engine. This release order supersedes the original API-first sequencing. [Decision records](DECISIONS.md) · [Execution tracker](../TODO.md)
 
 | Area | Locked requirement |
 | --- | --- |
-| Deployment | Operate the hosted API on Get Invoice infrastructure. Self-hosted distribution is deferred beyond the MVP. |
+| Deployment | Launch the web app first. In the later phase, operate the hosted API on Get Invoice infrastructure. Self-hosted distribution is deferred beyond the MVP. |
 | Documents | Generate a professional PDF and an editable `.tex` file from the same validated, immutable invoice snapshot. Deliver artifacts securely without exposing internal storage paths. |
 | Freelancer onboarding | Require registration and authentication before invoice creation. Keep registration short and take authenticated users directly to the editor. Company setup, tax registration, logo and payment configuration are optional before the first invoice. |
 | Shared engine | Use one schema, validator, financial calculator, template catalog, LaTeX renderer and generation pipeline for the web app and the hosted API. |
@@ -14,7 +14,7 @@ Get Invoice is an API-first invoice generation platform. Freelancers get a free,
 
 ## Target architecture
 
-The web adapter uses an authenticated account session. The public `/v1/` adapter authenticates API keys and accepts structured JSON. Both resolve the caller’s account server-side and call the same generation service. Keep transport concerns and agency-specific compliance outside the shared render domain. Preserve the current Next.js and TypeScript foundation and reuse the existing exact-money calculations, controlled layouts and isolated XeLaTeX worker.
+The web adapter uses an authenticated account session. The planned public `/v1/` adapter will authenticate API keys, accept structured JSON and use the same generation service. Both resolve the caller’s account server-side. Keep transport concerns and agency-specific compliance outside the shared render domain. Preserve the current Next.js and TypeScript foundation and reuse the existing exact-money calculations, controlled layouts and isolated XeLaTeX worker.
 
 1. Validate invoice data and assets against the shared contract. Normalize values once and compute exact totals using the shared engine.
 2. Capture an immutable input snapshot with the template and renderer revision and the exact assets used. Derive one LaTeX source from that snapshot and compile the PDF from the same source and assets. The editor’s live preview uses the same template and calculation path.

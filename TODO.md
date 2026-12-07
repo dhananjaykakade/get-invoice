@@ -2,11 +2,11 @@
 
 P0 covers prerequisites and core correctness. P1 covers MVP delivery. P2 covers deferred work. Dependencies identify predecessor tasks.
 
-## Get Invoice MVP
+## Freelancer web app
 
-The [founder-locked architecture](docs/ARCHITECTURE.md) sets the product direction. The founder approved this backlog. [FEATURE-012](docs/reports/FEATURE-012-REPORT.md) completed shared generation. [FEATURE-013](docs/reports/FEATURE-013-REPORT.md) completed private artifact delivery. [FEATURE-014](docs/reports/FEATURE-014-REPORT.md) added Clerk Google onboarding and direct access to the freelancer editor. [FEATURE-015](docs/reports/FEATURE-015-REPORT.md) added the public landing page. [FEATURE-016](docs/reports/FEATURE-016-REPORT.md) polished the freelancer worksheet with Astryx. [FEATURE-018](docs/reports/FEATURE-018-REPORT.md) completed private freelancer downloads and added country tax calculations. The next proposed slice is the hosted OpenAPI contract (DEV-01).
+The [founder-locked architecture](docs/ARCHITECTURE.md) prioritizes completing and launching the freelancer web app. The web editor already supports direct Google onboarding, secure PDF and LaTeX downloads, saved billing contacts and per-line taxes. [Download verification](docs/reports/FEATURE-018-REPORT.md) · [Contact and tax verification](docs/reports/FEATURE-019-REPORT.md)
 
-Sequence the work from shared generation and secure delivery through freelancer registration and the first invoice. Define the versioned API contract before wiring its adapter, then verify hosted operation, deliver developer tooling and measure costs before setting free limits. The release gate covers the freelancer and developer journeys. Existing agency workflows and records stay supported.
+Continue with approved freelancer features and verify the web release under DEP-02. After the app attracts initial users, review actual usage and feedback with the founder under DEP-03. The founder decides when to begin the public API phase. Existing agency workflows and records stay supported.
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
@@ -20,8 +20,15 @@ Sequence the work from shared generation and secure delivery through freelancer 
 | WEB-11 | Calculate invoice tax with country references | P1 | COMPLETED | WEB-06 | Offer verified country references and manual rates. Apply explicit line-item rates and render the same amounts in PDF, LaTeX and preview. |
 | WEB-12 | Save freelancer company and client details | P1 | COMPLETED | WEB-07 | Save and reuse private, account-scoped contacts in the worksheet. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
 | WEB-13 | Select and calculate tax on individual line items | P1 | COMPLETED | WEB-11 | Search country references, enter custom rates and show split GST amounts consistently. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
-| DEV-01 | Specify the hosted REST contract in OpenAPI | P0 | NOT STARTED | GEN-01, GEN-02 | Describe the HTTPS `/v1/` contract for structured JSON, API key auth, validation, document delivery, idempotency, usage limits and consistent error codes. Establish executable examples and shared schema checks. |
-| API-02 | Manage and authenticate API keys | P0 | NOT STARTED | ARCH-02, AUTH-05 | Account owners can create, rotate and revoke credentials. Show the secret at creation, keep stored verifiers and logs free of the raw key, and enforce server-side account scope. |
+
+## Hosted API and developer tools
+
+Start this phase after DEP-03. Define the versioned API contract before wiring its adapter, then verify hosted operation, deliver developer tools and measure costs before setting free limits. Priorities below apply within this phase.
+
+| ID | Description | Priority | Status | Dependencies | Acceptance criteria |
+| --- | --- | --- | --- | --- | --- |
+| DEV-01 | Specify the hosted REST contract in OpenAPI | P0 | NOT STARTED | DEP-03, GEN-01, GEN-02 | Describe the HTTPS `/v1/` contract for structured JSON, API key auth, validation, document delivery, idempotency, usage limits and consistent error codes. Establish executable examples and shared schema checks. |
+| API-02 | Manage and authenticate API keys | P0 | NOT STARTED | DEP-03, ARCH-02, AUTH-05 | Account owners can create, rotate and revoke credentials. Show the secret at creation, keep stored verifiers and logs free of the raw key, and enforce server-side account scope. |
 | API-03 | Implement hosted `/v1/` invoice generation and downloads | P0 | NOT STARTED | DEV-01, API-02, GEN-02 | Accept authenticated structured JSON and use the shared engine for PDF and TeX. Equivalent retries return the same result, concurrent submissions with a scoped key do not duplicate work, and conflicting key reuse returns an actionable error. |
 | API-04 | Enforce hosted rate limits and capture usage | P0 | NOT STARTED | API-03 | Enforce consistent bounds across app instances. Return documented limit errors with retry guidance where applicable. Count completed generations separately from retries and failures. |
 | INF-03 | Operate the API and renderer on Get Invoice infrastructure | P0 | NOT STARTED | INF-02, API-03, API-04 | Staging serves `/v1/` over HTTPS with an isolated renderer, private artifact storage, environment separation, monitoring and recovery checks. |
@@ -119,16 +126,19 @@ Sequence the work from shared generation and secure delivery through freelancer 
 | --- | --- | --- | --- | --- | --- |
 | SEC-01 | Upgrade Next to a patched release and audit dependencies online | P0 | COMPLETED | INIT-02 | Review pinned dependency advisories and record remediation before deployment. |
 | SEC-03 | Review hosted generation and onboarding security | P0 | NOT STARTED | INF-03, TEST-03, UI-07, UI-08 | Verify account and key isolation, signup protections, CSRF on cookie writes, artifact access, upload bounds, renderer isolation, quotas, concurrency and redacted logs. |
+| SEC-04 | Review the freelancer web release security | P0 | NOT STARTED | SEC-01, UI-07, WEB-12 | Verify production sign-in, session and origin checks, contact and artifact isolation, upload limits, renderer bounds and redacted logs. |
 
 ## Deployment
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DEP-01 | Verify the Get Invoice MVP for release | P1 | NOT STARTED | SEC-01, SEC-03, COST-01, DEV-06 | Staging passes freelancer and API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
+| DEP-02 | Verify and launch the freelancer web app | P0 | NOT STARTED | INF-02, SEC-04, WEB-12, WEB-13 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation and private downloads. Verify monitoring, restore and rollback before release. |
+| DEP-03 | Review adoption and approve the API phase | P0 | NOT STARTED | DEP-02 | Review real usage and feedback from initial web users. Record the founder's decision to begin the hosted API phase. |
+| DEP-01 | Verify the hosted API for release | P1 | NOT STARTED | DEP-03, SEC-03, COST-01, DEV-06 | Staging passes hosted API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
 
 ## Deferred agency and Pro work
 
-These entries preserve the earlier agency roadmap and future product options. They are outside the MVP release dependencies. Existing agency features and saved history remain supported.
+These entries preserve the earlier agency roadmap and future product options. The founder can approve individual freelancer web follow-ups during the web phase. Existing agency features and saved history remain supported.
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
@@ -140,9 +150,9 @@ These entries preserve the earlier agency roadmap and future product options. Th
 | SEC-02 | Review security of the deferred agency workflows | P2 | NOT STARTED | TEST-02, PACK-10 | Verify CSRF, authorization, upload limits, redaction and signed object access. |
 | OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
 | DEBT-01 | Benchmark large document imports | P2 | NOT STARTED | INV-06, TIME-07 | Measure size and duration limits; decide whether background work is needed. |
-| PRO-01 | Expand invoice history management | P2 | NOT STARTED | DEP-01 | Users can manage invoice history while preserving immutable snapshots and artifacts. |
-| PRO-02 | Track invoice payments | P2 | NOT STARTED | DEP-01 | Users can record and review invoice payment state with an audit trail. |
+| PRO-01 | Expand invoice history management | P2 | NOT STARTED | WEB-07 | Users can manage invoice history while preserving immutable snapshots and artifacts. |
+| PRO-02 | Track invoice payments | P2 | NOT STARTED | WEB-07 | Users can record and review invoice payment state with an audit trail. |
 | PRO-03 | Schedule reminders | P2 | NOT STARTED | PRO-02 | Users can configure and stop reminders without duplicate delivery. |
-| PRO-04 | Create recurring invoices | P2 | NOT STARTED | DEP-01 | A configured schedule creates each intended invoice once. |
+| PRO-04 | Create recurring invoices | P2 | NOT STARTED | WEB-07 | A configured schedule creates each intended invoice once. |
 | PRO-05 | Expand collaboration for teams | P2 | NOT STARTED | DEP-01 | Approved roles can collaborate with account-scoped permissions and auditable changes. |
 | PRO-06 | Add advanced integrations | P2 | NOT STARTED | DEP-01 | Approved integrations use least-privilege access and traceable retries. |

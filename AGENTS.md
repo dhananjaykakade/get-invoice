@@ -2,7 +2,7 @@
 
 ## Product and boundary
 
-Get Invoice is an API-first invoice generation platform. Freelancers register and go directly to invoice creation. Developers integrate with the hosted HTTPS REST API under `/v1/`. Both use one shared generation engine to produce professional PDF and editable TeX from an immutable, validated invoice snapshot. Keep free output watermark-free and base fair-use limits on measured rendering costs. Follow the [founder-locked architecture](docs/ARCHITECTURE.md) and [decision records](docs/DECISIONS.md). The founder approved the Get Invoice backlog. Implement each approved feature on its dedicated branch.
+Get Invoice launches the freelancer web app first. Complete approved web features and build user adoption before resuming the public hosted API work. The founder decides when adoption is sufficient to start the API phase. All invoice generation uses one shared engine that produces professional PDF and editable TeX from an immutable, validated invoice snapshot. The later developer API will be hosted HTTPS REST under `/v1/`. Keep free output watermark-free and base fair-use limits on measured rendering costs. Follow the [founder-locked architecture](docs/ARCHITECTURE.md) and [decision records](docs/DECISIONS.md). Implement each approved feature on its dedicated branch.
 
 Preserve the existing agency workflow, callers and data. Agencies check invoices against each client's billing rules and supporting evidence before submission. Preserve original invoices and approved hours. Explain each discrepancy and distinguish warnings from blockers. Human correction, revalidation and export must leave a traceable history. See README.md for the implemented foundation and authentication workflow.
 

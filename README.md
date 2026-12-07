@@ -1,6 +1,6 @@
 # Get Invoice
 
-Get Invoice is an API-first invoice generation platform with a free, watermark-free freelancer editor and a hosted `/v1/` API planned to deliver PDF and editable LaTeX from one generation engine. The shared engine is in place and the founder has approved the implementation backlog. [Architecture](docs/ARCHITECTURE.md) · [Execution tracker](TODO.md)
+Get Invoice launches with a free, watermark-free invoice editor for freelancers. The editor produces PDF and editable LaTeX from one generation engine. The hosted `/v1/` developer API follows once the web app has attracted users and the founder approves that phase. [Architecture](docs/ARCHITECTURE.md) · [Execution tracker](TODO.md)
 
 The home page introduces Get Invoice with an interactive sample. Select **Create an invoice** to open the freelancer flow, then continue with Google to enter and preview an invoice. The agency workspace keeps its existing Invoice Compliance name and provisioned email-code login at `/sign-in`.
 

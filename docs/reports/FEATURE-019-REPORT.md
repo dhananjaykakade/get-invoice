@@ -21,4 +21,4 @@
 - The local run used `pnpm test:ui --config test-results/feature-014-local.config.mjs --grep 'new verified freelancer|the editor renders, validates and downloads an agency draft'` with development Clerk credentials, local Supabase and the Docker renderer. The freelancer cases were rerun after the dropdown viewport adjustment.
 - [Desktop contacts](artifacts/feature-019/freelancer-contacts-desktop.png) · [Mobile contacts](artifacts/feature-019/freelancer-contacts-mobile.png) · [Desktop tax dropdown](artifacts/feature-019/freelancer-line-tax-desktop.png) · [Mobile tax dropdown](artifacts/feature-019/freelancer-line-tax-mobile.png)
 
-The next proposed slice remains `DEV-01`, the hosted OpenAPI contract. [Execution tracker](../../TODO.md)
+The founder subsequently moved the hosted OpenAPI contract behind the web launch and user adoption. Continue with approved freelancer web features and the web release checks. [Execution tracker](../../TODO.md)
