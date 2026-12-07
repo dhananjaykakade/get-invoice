@@ -18,3 +18,5 @@
 | Responsive layout | The workspace switches to horizontal navigation at 900px and a compact invoice table and bottom sheet at 600px. Sign-in collapses at 800px. Use safe-area padding and avoid viewport overflow. |
 
 Radix Themes `3.3.0` provides buttons, inputs, callouts, spinners, badges and tables, and Radix Icons `1.3.2` provides the line icon set. Both are MIT-licensed. Keep the existing native dialogs for focus management and the app's keyboard search. [FEATURE-004 design research](plans/FEATURE-004.md#workflow-and-design).
+
+The freelancer invoice worksheet uses Astryx `TextInput`, `TextArea` and `Button` with the Neutral theme and precompiled CSS. Scope the integration to the editor route and use the project’s paper, ink, teal and focus tokens. The shared invoice field groups continue to use the existing agency controls by default. [FEATURE-016 plan](plans/FEATURE-016.md)

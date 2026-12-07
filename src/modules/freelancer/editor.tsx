@@ -1,9 +1,15 @@
 "use client";
 
 import { SignOutButton } from "@clerk/nextjs";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Theme } from "@astryxdesign/core/theme";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { FileTextIcon } from "@radix-ui/react-icons";
 import { Button, Callout } from "@radix-ui/themes";
-import { useRef, useState, type FormEvent } from "react";
-import { InvoiceFields } from "../invoices/editor-fields";
+import { useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { Field, InvoiceFields } from "../invoices/editor-fields";
 import { invoiceSchema, newInvoice, visibleTotals, type Invoice } from "../invoices/domain";
 
 type InvoicePreview = { pages: number; images: string[]; input: Invoice };
@@ -15,6 +21,13 @@ const previewMessages: Record<string, string> = {
   PDF_LAYOUT_UNSUPPORTED: "The invoice did not fit its layout. Shorten long text or choose another layout.",
   RATE_LIMITED: "Too many previews in a short time. Wait a minute, then try again.",
 };
+
+function FreelancerField(props: ComponentProps<typeof Field>) {
+  const { label, value, change, multiline, type, numeric } = props;
+  if (type === "date") return <Field {...props} />;
+  if (multiline) return <TextArea label={label} value={value} onChange={change} rows={2} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-textarea" />;
+  return <TextInput label={label} value={value} onChange={change} type={type} inputMode={numeric ? "decimal" : undefined} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-input" />;
+}
 
 export function FreelancerEditor({ today }: { today: string }) {
   const [invoice, setInvoice] = useState(() => newInvoice(today));
@@ -63,25 +76,32 @@ export function FreelancerEditor({ today }: { today: string }) {
     }
   }
 
-  return <main className="freelancer-editor">
+  return <Theme theme={neutralTheme} mode="light"><main className="freelancer-editor">
     <div className="freelancer-editor-heading">
       <div>
         <h1>Create invoice</h1>
-        <p className="form-intro">Enter your billing details and preview the invoice.</p>
+        <p className="form-intro">Add the billing details and line items, then check the rendered invoice.</p>
       </div>
       <SignOutButton redirectUrl="/freelancer/sign-in">
         <Button type="button" variant="outline" color="gray">Sign out</Button>
       </SignOutButton>
     </div>
 
+    <nav className="freelancer-section-nav" aria-label="Invoice sections">
+      <a href="#invoice-details">Invoice details</a>
+      <a href="#invoice-parties">Company and client</a>
+      <a href="#invoice-items">Line items</a>
+      <a className="designer-mobile-jump" href="#freelancer-preview">View preview</a>
+    </nav>
+
     <div className="designer-split freelancer-split">
       <form className="designer-form freelancer-form" noValidate onSubmit={render}>
         <div className="designer-panel-heading">
-          <Button className="freelancer-preview-action" type="submit" disabled={pending}>{pending ? "Preparing preview…" : "Preview invoice"}</Button>
-          <a className="designer-mobile-jump" href="#freelancer-preview">View preview</a>
+          <h2>Invoice worksheet</h2>
+          <AstryxButton className="freelancer-preview-action" type="submit" variant="primary" size="lg" isLoading={pending} label={pending ? "Preparing preview…" : "Preview invoice"} />
         </div>
         {error && <Callout.Root className="freelancer-editor-error" color="red" role="alert"><Callout.Text>{error}</Callout.Text></Callout.Root>}
-        <InvoiceFields invoice={invoice} update={update} fail={setError} totals={totals?.lines} />
+        <InvoiceFields invoice={invoice} update={update} fail={setError} totals={totals?.lines} Input={FreelancerField} />
       </form>
 
       <div className="designer-document freelancer-document">
@@ -99,8 +119,11 @@ export function FreelancerEditor({ today }: { today: string }) {
               <Button type="button" variant="outline" disabled={page === preview.pages - 1} onClick={() => setPage(page + 1)}>Next</Button>
             </div>}
             <p className="designer-preview-message" role="status">{pending ? "Updating preview…" : preview.input !== invoice ? "Showing the last rendered preview. Preview again to see your edits." : "Preview is up to date."}</p>
-          </> : <div className="designer-preview-empty" role="status">
-            {pending ? <><div className="skeleton designer-preview-skeleton" /><p>Rendering your invoice…</p></> : <p>Enter your invoice details, then select Preview invoice.</p>}
+          </> : <div className="designer-preview-empty freelancer-preview-empty" role="status">
+            {pending ? <><div className="skeleton designer-preview-skeleton" /><p>Rendering your invoice…</p></> : <>
+              <div className="freelancer-empty-paper" aria-hidden="true"><FileTextIcon /></div>
+              <p>Enter your invoice details, then select Preview invoice.</p>
+            </>}
           </div>}
         </section>
 
@@ -115,5 +138,5 @@ export function FreelancerEditor({ today }: { today: string }) {
         </section>
       </div>
     </div>
-  </main>;
+  </main></Theme>;
 }

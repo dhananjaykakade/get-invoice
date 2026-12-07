@@ -67,6 +67,13 @@ test.describe("Clerk development flow", () => {
       await clerk.signIn({ page, emailAddress: email });
       await expect(page).toHaveURL(/\/freelancer\/create\/?$/, { timeout: 20_000 });
       await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Invoice preview" })).toContainText("Enter your invoice details");
+      await page.screenshot({ path: testInfo.outputPath(`freelancer-empty-${testInfo.project.name}.png`), scale: "css" });
+      const sections = page.getByRole("navigation", { name: "Invoice sections" });
+      const company = sections.getByRole("link", { name: "Company and client" });
+      if (isMobile) await company.tap();
+      else await company.press("Enter");
+      await expect(page).toHaveURL(/#invoice-parties$/);
       await expect(page.getByText("Set up your agency", { exact: true })).toHaveCount(0);
       expect((await page.request.get("/api/invoices/agencies")).status()).toBe(401);
 

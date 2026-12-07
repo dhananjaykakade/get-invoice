@@ -93,6 +93,8 @@ Clerk owns the freelancer identity. The preview flow keeps input in the editor a
 
 ## Existing application boundary
 
+The freelancer worksheet supplies Astryx text controls to the shared invoice field groups. The route loads Astryx’s precompiled styles and wraps the editor in its theme. The form continues to use the same validation, state, totals and authenticated preview API.
+
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 
 ## Identity and data model

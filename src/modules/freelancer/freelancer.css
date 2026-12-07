@@ -22,25 +22,48 @@
 .freelancer-auth-loading .skeleton { min-height: var(--control-height); }
 .freelancer-secondary { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--accent); }
 .freelancer-retry { margin-top: var(--space-5); }
-.freelancer-editor { max-width: 1280px; }
-.freelancer-editor-heading { display: flex; justify-content: space-between; align-items: start; gap: var(--space-4); margin-bottom: var(--space-6); }
+.freelancer-editor { max-width: 1240px; }
+.freelancer-editor-heading { display: flex; justify-content: space-between; align-items: start; gap: var(--space-4); margin-bottom: var(--space-5); }
+.freelancer-editor-heading h1 { overflow-wrap: break-word; min-width: 0; }
+.freelancer-editor-heading .rt-Button, .freelancer-form .rt-TextFieldRoot { border-radius: var(--radius); }
 .freelancer-shell .rt-Button { min-height: var(--control-height); }
-.freelancer-split { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); }
-.freelancer-form { max-height: none; overflow: visible; }
+.freelancer-section-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); padding-block: var(--space-1); margin-bottom: var(--space-6); border-block: 1px solid var(--line); }
+.freelancer-section-nav a { align-items: center; min-height: var(--control-height); color: var(--accent); font-size: .875rem; font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.freelancer-section-nav a:not(.designer-mobile-jump) { display: inline-flex; }
+.freelancer-split { grid-template-columns: minmax(0, 59fr) minmax(0, 41fr); gap: var(--space-6); }
+.freelancer-form { max-height: none; overflow: visible; color: var(--ink); }
+.freelancer-form .designer-panel-heading { gap: var(--space-3); padding: var(--space-4) var(--space-6); }
+.freelancer-form .designer-section { scroll-margin-top: var(--space-4); }
+.freelancer-form .designer-section:last-child { border-bottom: 0; }
+.freelancer-form .designer-section summary { padding-inline: var(--space-6); background: var(--accent-tint); color: var(--ink); }
+.freelancer-form .designer-fields { padding: var(--space-5) var(--space-6) var(--space-6); }
+.freelancer-form .freelancer-field { min-width: 0; gap: var(--space-2); font-family: var(--default-font-family); }
+.freelancer-form .freelancer-field label { font: inherit; font-weight: 600; font-size: .875rem; color: var(--ink); }
+.freelancer-form .freelancer-input, .freelancer-form .freelancer-textarea { min-height: var(--control-height); background: var(--surface); border-radius: var(--radius); color: var(--ink); }
+.freelancer-form .freelancer-field :is(input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.freelancer-form .freelancer-preview-action { min-height: var(--control-height); padding-inline: var(--space-4); border-radius: var(--radius); font-weight: 650; }
 .freelancer-form .freelancer-preview-action:not(:disabled) { background: var(--accent); color: white; }
 .freelancer-form .freelancer-preview-action:not(:disabled):hover { background: var(--accent-hover); }
 .freelancer-editor-error { margin: var(--space-4); }
 .freelancer-document { position: sticky; top: var(--space-4); }
+.freelancer-document .designer-preview-area { max-height: 48dvh; overflow: auto; }
 .freelancer-paper { max-width: 100%; }
+.freelancer-preview-empty { min-height: 232px; background: var(--canvas); padding: var(--space-6); }
+.freelancer-empty-paper { display: grid; place-items: center; inline-size: 64px; aspect-ratio: 3 / 4; border: 1px solid var(--line); border-top: 2px solid var(--accent); background: var(--surface); color: var(--accent); }
+.freelancer-empty-paper svg { width: 24px; height: 24px; }
+.freelancer-preview-empty p { max-width: 32ch; }
 #freelancer-preview { scroll-margin-top: var(--space-4); }
 
 @media (max-width: 900px) {
   .freelancer-split { grid-template-columns: minmax(0, 1fr); }
   .freelancer-document { position: static; }
+  .freelancer-document .designer-preview-area { max-height: none; }
 }
 
 @media (max-width: 560px) {
   .freelancer-entry, .freelancer-editor { padding-top: var(--space-6); }
-  .freelancer-editor-heading { flex-wrap: wrap; }
+  .freelancer-editor-heading { flex-wrap: wrap; gap: var(--space-3); }
+  .freelancer-section-nav { gap: 0 var(--space-4); margin-bottom: var(--space-4); }
+  .freelancer-form :is(.designer-fields, .designer-panel-heading, .designer-section summary) { padding-inline: var(--space-4); }
   .freelancer-editor .designer-pair { grid-template-columns: minmax(0, 1fr); }
 }

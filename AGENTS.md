@@ -10,6 +10,8 @@ The invoice designer stores immutable drafts and artifacts. Keep manually entere
 
 ## Recover context and plan
 
+Use the installed Ponytail skill for coding work in this repository. For UI work, use Hallmark and UI/UX Pro Max as design guidance alongside the project's design system. These are Codex skills and do not ship with the application.
+
 Read this file, TODO.md, docs/ARCHITECTURE.md, docs/DECISIONS.md and prior reports before changing code. Inspect the working tree, branches, history, affected callers, tests and existing data first. Preserve user changes. Plan one approved vertical slice in docs/plans with its user story, UX, frontend, backend, storage, API, security, dependencies, edge cases, test cases and acceptance criteria. Explain inapplicable areas. Allocate the next sequential feature ID and a dedicated feature/NNN-description branch.
 
 ## Stack and layout
