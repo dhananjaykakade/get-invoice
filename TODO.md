@@ -22,7 +22,7 @@ Continue with approved freelancer features and verify the web release under DEP-
 | WEB-13 | Select and calculate tax on individual line items | P1 | COMPLETED | WEB-11 | Search country references, enter custom rates and show split GST amounts consistently. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
 | WEB-14 | Find and re-download saved freelancer invoices | P1 | COMPLETED | WEB-07 | Find saved invoices by number or client. Download original artifacts on desktop and mobile with Clerk ownership checks. [FEATURE-020](docs/reports/FEATURE-020-REPORT.md) |
 | PRO-02 | Track invoice payments | P1 | COMPLETED | WEB-14 | Mark invoices paid or correct the status, filter unpaid and overdue invoices, and preserve an audit trail. [FEATURE-021](docs/reports/FEATURE-021-REPORT.md) |
-| PRO-03 | Send on-demand payment reminders | P1 | IN PROGRESS | PRO-02 | Review and confirm an email to the saved client on an eligible invoice. Prevent duplicate sends and record the outcome. |
+| PRO-03 | Send on-demand payment reminders | P1 | COMPLETED | PRO-02 | Review and confirm an email to the saved client on an eligible invoice. Prevent duplicate sends and record the outcome. [FEATURE-022](docs/reports/FEATURE-022-REPORT.md) |
 
 ## Hosted API and developer tools
 
