@@ -11,6 +11,17 @@ test("the public landing page explains invoicing and opens the freelancer flow",
     await page.getByRole("link", { name: "Skip to content" }).evaluate((link) => link.blur());
   }
 
+  const scene = page.locator("#invoice-motion");
+  const pause = scene.getByRole("checkbox", { name: "Pause animation" });
+  await expect(scene).toBeVisible();
+  if (!isMobile) {
+    await expect(pause).toBeVisible();
+    await pause.focus();
+    await page.keyboard.press("Space");
+    await expect(pause).toBeChecked();
+    await pause.evaluate((control) => control.blur());
+  }
+
   const example = page.getByRole("region", { name: "Example invoice" });
   const preview = example.getByRole("tab", { name: "Preview" });
   const details = example.getByRole("tab", { name: "Details" });
@@ -46,4 +57,34 @@ test("the public landing page explains invoicing and opens the freelancer flow",
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Agency sign-in" }).click();
   await expect(page).toHaveURL(/\/sign-in\/?$/);
   await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+});
+
+test("the landing scene animates, supports pause, and respects reduced motion", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const scene = page.locator("#invoice-motion");
+  const pause = scene.getByRole("checkbox", { name: "Pause animation" });
+  await scene.scrollIntoViewIfNeeded();
+
+  const motionState = () => scene.evaluate((element) => {
+    return element.getAnimations({ subtree: true })
+      .filter((animation) => animation instanceof CSSAnimation)
+      .map((animation) => ({ state: animation.playState, time: animation.currentTime }));
+  });
+
+  if (isMobile) {
+    await expect(pause).toBeHidden();
+    await expect.poll(motionState).toEqual([]);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
+
+  await expect.poll(async () => (await motionState()).some(({ state, time }) => state === "running" && time > 0)).toBe(true);
+  await pause.press("Space");
+  await expect(pause).toBeChecked();
+  await expect.poll(async () => {
+    const animations = await motionState();
+    return animations.length > 0 && animations.every(({ state }) => state === "paused");
+  }).toBe(true);
+  await pause.press("Space");
+  await expect(pause).not.toBeChecked();
+  await expect.poll(async () => (await motionState()).some(({ state }) => state === "running")).toBe(true);
 });

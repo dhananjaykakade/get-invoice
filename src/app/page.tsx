@@ -3,7 +3,9 @@ import { Button } from "@radix-ui/themes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InvoiceExample } from "../modules/landing/invoice-example";
+import { InvoiceMotion } from "../modules/landing/invoice-motion";
 import "../modules/landing/landing.css";
+import "../modules/landing/invoice-motion.css";
 
 export const metadata: Metadata = {
   title: { absolute: "Get Invoice | Invoice editor for freelancers" },
@@ -24,8 +26,8 @@ export default function Home() {
     </header>
 
     <main id="main-content">
-      <section className="landing-container landing-hero" aria-labelledby="landing-title">
-        <div className="landing-intro">
+      <section className="landing-hero" aria-labelledby="landing-title">
+        <div className="landing-container landing-intro">
           <p className="landing-eyebrow">Invoicing for freelancers</p>
           <h1 id="landing-title">Turn your work into <em>an invoice.</em></h1>
           <p className="landing-lead">Add your client and line items, choose a layout, and see the finished invoice with every total calculated for you.</p>
@@ -35,7 +37,7 @@ export default function Home() {
           </div>
           <p className="landing-auth-note">Sign in with Google to open the free editor.</p>
         </div>
-        <InvoiceExample />
+        <InvoiceMotion />
       </section>
 
       <section id="how-it-works" className="landing-workflow" aria-labelledby="workflow-title">
@@ -50,6 +52,7 @@ export default function Home() {
           </ol>
         </div>
       </section>
+      <div className="landing-container landing-example-wrap"><InvoiceExample /></div>
     </main>
 
     <footer className="landing-container landing-footer">
