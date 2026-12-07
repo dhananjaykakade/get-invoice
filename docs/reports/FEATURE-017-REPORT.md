@@ -17,3 +17,11 @@
 - [Desktop worksheet](artifacts/feature-017/freelancer-empty-desktop.png) · [Mobile invoice details](artifacts/feature-017/freelancer-details-mobile.png)
 
 The next proposed product slice remains `WEB-07`, the first freelancer PDF and TeX downloads. [Execution tracker](../../TODO.md)
+
+## Focus and local startup follow-up
+
+Implementation commit `1e65ace9b7176a30b9afad2d6082c96752c1776a`. The freelancer text controls now show one focus outline at the field boundary for keyboard and touch input. `pnpm dev` uses an explicit port 3000, matching the app’s local origin and `pnpm dev:local`.
+
+The previous project server owned port 3000. With that server running, the updated command reported the conflict directly on port 3000. After stopping it, a fresh `pnpm dev` started on port 3000 and returned HTTP 200 from `/api/health`. The verification server was stopped to leave the port available.
+
+The production build and 10 unit checks passed. The first dev-server Playwright run stopped during Clerk initialization. Both signed-in Playwright cases passed against the production build, confirming keyboard focus on desktop, touch focus on mobile, and successful invoice preview. [Desktop focus](artifacts/feature-017/freelancer-focus-desktop.png) · [Mobile focus](artifacts/feature-017/freelancer-focus-mobile.png)
