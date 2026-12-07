@@ -44,6 +44,8 @@ In **Company and client**, save company details and client profiles for reuse on
 
 Open **Invoice history** to search saved invoices by number or client and download the original PDF, editable LaTeX or source ZIP. Preparing downloads saves an invoice to history.
 
+Use **Payment status** to filter the history. **Mark paid** records a manual status change. **Mark unpaid** corrects it. The Unpaid filter includes overdue invoices. The original invoice and its downloads keep the payment amounts entered when it was saved.
+
 For the Clerk browser tests, load the development keys into the Playwright process environment and set `CLERK_E2E=1`. The opt-in tests create and clean up disposable development users. `pnpm test:ui freelancer.browser.spec.mjs` covers the Google handoff and the signed-in editor. Use a development app with Google enabled. The Google consent screen requires an interactive Google identity for a live round trip.
 
 ## Verify a checkout

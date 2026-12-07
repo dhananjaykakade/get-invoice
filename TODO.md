@@ -21,6 +21,7 @@ Continue with approved freelancer features and verify the web release under DEP-
 | WEB-12 | Save freelancer company and client details | P1 | COMPLETED | WEB-07 | Save and reuse private, account-scoped contacts in the worksheet. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
 | WEB-13 | Select and calculate tax on individual line items | P1 | COMPLETED | WEB-11 | Search country references, enter custom rates and show split GST amounts consistently. [FEATURE-019](docs/reports/FEATURE-019-REPORT.md) |
 | WEB-14 | Find and re-download saved freelancer invoices | P1 | COMPLETED | WEB-07 | Find saved invoices by number or client. Download original artifacts on desktop and mobile with Clerk ownership checks. [FEATURE-020](docs/reports/FEATURE-020-REPORT.md) |
+| PRO-02 | Track invoice payments | P1 | IN PROGRESS | WEB-14 | Mark invoices paid or correct the status, filter unpaid and overdue invoices, and preserve an audit trail. |
 
 ## Hosted API and developer tools
 
@@ -133,7 +134,7 @@ Start this phase after DEP-03. Define the versioned API contract before wiring i
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DEP-02 | Verify and launch the freelancer web app | P0 | NOT STARTED | INF-02, SEC-04, WEB-12, WEB-13, WEB-14 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history and private downloads. Verify monitoring, restore and rollback before release. |
+| DEP-02 | Verify and launch the freelancer web app | P0 | NOT STARTED | INF-02, SEC-04, WEB-12, WEB-13, WEB-14, PRO-02 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history, payment status and private downloads. Verify monitoring, restore and rollback before release. |
 | DEP-03 | Review adoption and approve the API phase | P0 | NOT STARTED | DEP-02 | Review real usage and feedback from initial web users. Record the founder's decision to begin the hosted API phase. |
 | DEP-01 | Verify the hosted API for release | P1 | NOT STARTED | DEP-03, SEC-03, COST-01, DEV-06 | Staging passes hosted API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
 
@@ -152,7 +153,6 @@ These entries preserve the earlier agency roadmap and future product options. Th
 | OPS-11 | Subscriptions, usage and agency history | P2 | NOT STARTED | PACK-10 | Idempotent billing events update entitlements and auditable usage. |
 | DEBT-01 | Benchmark large document imports | P2 | NOT STARTED | INV-06, TIME-07 | Measure size and duration limits; decide whether background work is needed. |
 | PRO-01 | Expand invoice history management | P2 | NOT STARTED | WEB-14 | Users can manage invoice history while preserving immutable snapshots and artifacts. |
-| PRO-02 | Track invoice payments | P2 | NOT STARTED | WEB-07 | Users can record and review invoice payment state with an audit trail. |
 | PRO-03 | Schedule reminders | P2 | NOT STARTED | PRO-02 | Users can configure and stop reminders without duplicate delivery. |
 | PRO-04 | Create recurring invoices | P2 | NOT STARTED | WEB-07 | A configured schedule creates each intended invoice once. |
 | PRO-05 | Expand collaboration for teams | P2 | NOT STARTED | DEP-01 | Approved roles can collaborate with account-scoped permissions and auditable changes. |

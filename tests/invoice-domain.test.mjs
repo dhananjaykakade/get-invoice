@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calculate, evaluate, invoiceSchema, layouts, templateSchema, visibleTotals } from "../src/modules/invoices/domain.ts";
 import { exampleInvoice } from "./fixtures/invoice-data.mjs";
+import { hasNoInvoiceBalance, invoicePaymentStatus } from "../src/modules/freelancer/payment-status.ts";
+
+test("treats the UTC due date as unpaid and the following day as overdue", () => {
+  assert.equal(invoicePaymentStatus(false, "2026-12-07", "2026-12-06"), "Unpaid");
+  assert.equal(invoicePaymentStatus(false, "2026-12-07", "2026-12-07"), "Unpaid");
+  assert.equal(invoicePaymentStatus(false, "2026-12-07", "2026-12-08"), "Overdue");
+  assert.equal(invoicePaymentStatus(true, "2026-12-07", "2026-12-08"), "Paid");
+  for (const value of ["0", "0.00", "0.000"]) assert.equal(hasNoInvoiceBalance(value), true);
+  for (const value of ["0.001", "1,000.00"]) assert.equal(hasNoInvoiceBalance(value), false);
+});
 
 test("rounds each line in currency minor units before computing discounts and taxes", () => {
   const draft = invoiceSchema.parse(exampleInvoice);

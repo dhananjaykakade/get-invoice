@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
+import { hasNoInvoiceBalance, type PaymentState } from "../freelancer/payment-status";
 import type { AttachmentFormat } from "./attachments";
 import { InvoiceError, transaction } from "./database";
 import { generateInvoice, type InvoiceGenerationSnapshot } from "./generation";
@@ -61,22 +62,37 @@ export type FreelancerInvoiceSummary = {
   number: string;
   client: string;
   invoiceDate: string;
+  dueDate: string;
   savedAt: string;
   currency: string;
   total: string;
+  payment: PaymentState;
+  noBalance: boolean;
 };
 
 export function listFreelancerInvoices(accountId: string) {
   return transaction(accountId, async (db) => {
-    const { rows } = await db.query<Omit<FreelancerInvoiceSummary, "savedAt"> & { savedAt: Date }>(`
-      select id, snapshot #>> '{invoice,number}' as number,
+    const { rows } = await db.query<Omit<FreelancerInvoiceSummary, "savedAt" | "payment" | "noBalance"> & {
+      savedAt: Date; balance: string; paid: boolean | null; version: number;
+    }>(`
+      select document.id, snapshot #>> '{invoice,number}' as number,
         snapshot #>> '{invoice,client,name}' as client,
         snapshot #>> '{invoice,invoiceDate}' as "invoiceDate",
+        snapshot #>> '{invoice,dueDate}' as "dueDate",
         created_at as "savedAt", snapshot #>> '{invoice,currency}' as currency,
-        snapshot #>> '{totals,total}' as total
-      from freelancer_invoice_documents where account_id=$1
-      order by created_at desc, id desc
+        snapshot #>> '{totals,total}' as total, snapshot #>> '{totals,balance}' as balance,
+        payment.paid, coalesce(payment.version, 0) as version
+      from freelancer_invoice_documents as document
+      left join lateral (
+        select paid, version from freelancer_invoice_payment_events
+        where account_id=document.account_id and document_id=document.id order by version desc limit 1
+      ) as payment on true
+      where document.account_id=$1
+      order by created_at desc, document.id desc
     `, [accountId]);
-    return rows.map((row): FreelancerInvoiceSummary => ({ ...row, savedAt: row.savedAt.toISOString() }));
+    return rows.map(({ savedAt, balance, paid, version, ...summary }): FreelancerInvoiceSummary => {
+      const noBalance = hasNoInvoiceBalance(balance);
+      return { ...summary, savedAt: savedAt.toISOString(), noBalance, payment: { paid: noBalance || paid === true, version } };
+    });
   }, "freelancer");
 }

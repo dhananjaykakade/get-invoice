@@ -14,5 +14,5 @@ export default async function FreelancerHistoryPage() {
     console.error(JSON.stringify({ event: "freelancer.history_failed", requestId: crypto.randomUUID() }));
     throw new Error("Invoice history is unavailable");
   });
-  return <InvoiceHistory invoices={invoices} />;
+  return <InvoiceHistory invoices={invoices} today={new Date().toISOString().slice(0, 10)} />;
 }

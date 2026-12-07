@@ -103,6 +103,8 @@ Freelancers can copy private saved contacts into the worksheet. Copies are embed
 
 Freelancer invoice history reads summary fields from published snapshots under the verified Clerk account and existing row-level policy. Search runs over the bounded list of owned invoices. Downloads use the same authorized attachment route and stored bytes as the editor. [FEATURE-020 plan](plans/FEATURE-020.md)
 
+Freelancer payment tracking adds an append-only status history for published invoices. The newest record determines the manual payment status. The ledger treats invoices published with no balance due as paid and derives overdue status from the saved due date and current UTC date. Payment events leave the original document and invoice amounts intact. [FEATURE-021 plan](plans/FEATURE-021.md)
+
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 
 ## Identity and data model
