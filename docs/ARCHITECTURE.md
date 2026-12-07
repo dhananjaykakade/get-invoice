@@ -101,6 +101,8 @@ The tax calculator uses country reference rates to fill editable line percentage
 
 Freelancers can copy private saved contacts into the worksheet. Copies are embedded in each invoice rather than resolved at render or download time. A line may select its tax treatment in the shared snapshot. The engine calculates and groups any split GST components before rendering finished output.
 
+Freelancer invoice history reads summary fields from published snapshots under the verified Clerk account and existing row-level policy. Search runs over the bounded list of owned invoices. Downloads use the same authorized attachment route and stored bytes as the editor. [FEATURE-020 plan](plans/FEATURE-020.md)
+
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 
 ## Identity and data model

@@ -27,6 +27,34 @@
 .freelancer-editor-heading h1 { overflow-wrap: break-word; min-width: 0; }
 .freelancer-editor-heading .rt-Button, .freelancer-form .rt-TextFieldRoot { border-radius: var(--radius); }
 .freelancer-shell .rt-Button { min-height: var(--control-height); }
+.freelancer-workspace-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-6); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
+.freelancer-workspace-nav a { display: inline-flex; align-items: center; min-height: var(--control-height); border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; font-weight: 650; font-size: .875rem; }
+.freelancer-workspace-nav a[aria-current="page"] { color: var(--accent); border-color: currentColor; }
+.freelancer-workspace-nav a:hover { color: var(--accent); }
+.freelancer-workspace-nav .rt-Button { margin-inline-start: auto; border-radius: var(--radius); }
+.freelancer-history { max-width: 1120px; }
+.freelancer-history-error { margin-top: var(--space-5); }
+.freelancer-history-ledger, .freelancer-history-empty { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.freelancer-history-empty { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-6); }
+.freelancer-history-empty h2 { font-size: 1.25rem; }
+.freelancer-history-empty p { color: var(--muted); }
+.freelancer-history-empty .button-primary { text-decoration: none; }
+.freelancer-history-ledger > .freelancer-history-empty { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.freelancer-history-toolbar { display: flex; align-items: end; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); }
+.freelancer-history-toolbar label { width: min(360px, 100%); }
+.freelancer-history-toolbar .rt-TextFieldRoot { min-height: var(--control-height); }
+.freelancer-history-count { flex: none; color: var(--muted); font-size: .875rem; padding-bottom: var(--space-3); font-variant-numeric: tabular-nums; }
+.freelancer-history-table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; }
+.freelancer-history-table :is(th, td) { border-top: 1px solid var(--line); padding: var(--space-3) var(--space-4); overflow-wrap: anywhere; }
+.freelancer-history-table thead th { background: var(--canvas); font-size: .875rem; color: var(--muted); }
+.freelancer-history-table tbody th { font-weight: 400; }
+.freelancer-history-table tbody th span, .freelancer-history-saved { display: block; margin-top: var(--space-1); color: var(--muted); font-size: .875rem; }
+.freelancer-history-table .freelancer-history-amount { text-align: right; width: 18%; font-variant-numeric: tabular-nums; }
+.freelancer-history-date { width: 25%; }
+.freelancer-history-files { width: 248px; text-align: right; }
+.freelancer-history-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
+.freelancer-history-actions .rt-Button { min-height: var(--control-height); border-radius: var(--radius); margin: 0; }
+.freelancer-history-table :is(.freelancer-history-mobile-date, .freelancer-history-mobile-amount) { display: none; }
 .freelancer-section-nav { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); padding-block: var(--space-1); margin-bottom: var(--space-6); border-block: 1px solid var(--line); }
 .freelancer-section-nav a { align-items: center; min-height: var(--control-height); color: var(--accent); font-size: .875rem; font-weight: 650; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .freelancer-section-nav a:not(.designer-mobile-jump) { display: inline-flex; }
@@ -84,6 +112,16 @@
   .freelancer-split { grid-template-columns: minmax(0, 1fr); }
   .freelancer-document { position: static; }
   .freelancer-document .designer-preview-area { max-height: none; }
+}
+
+@media (max-width: 700px) {
+  .freelancer-history-table :is(.freelancer-history-date, .freelancer-history-amount) { display: none; }
+  .freelancer-history-table :is(.freelancer-history-mobile-date, .freelancer-history-mobile-amount) { display: block; }
+  .freelancer-history-table .freelancer-history-mobile-amount { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .freelancer-history-files { width: min(40%, 168px); }
+  .freelancer-history-table :is(th, td) { padding-inline: var(--space-3); }
+  .freelancer-history-toolbar { flex-wrap: wrap; align-items: start; }
+  .freelancer-history-count { padding-bottom: 0; }
 }
 
 @media (max-width: 560px) {

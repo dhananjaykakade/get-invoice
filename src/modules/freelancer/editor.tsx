@@ -1,6 +1,5 @@
 "use client";
 
-import { SignOutButton } from "@clerk/nextjs";
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -14,6 +13,7 @@ import { invoiceSchema, newInvoice, visibleTotals, type Invoice } from "../invoi
 import { TaxCalculator } from "./tax-calculator";
 import { LineTaxPicker } from "./line-tax-picker";
 import { SavedContacts } from "./saved-contacts";
+import { FreelancerNavigation } from "./navigation";
 
 type InvoicePreview = { pages: number; images: string[]; input: Invoice };
 
@@ -118,14 +118,12 @@ export function FreelancerEditor({ today }: { today: string }) {
   }
 
   return <Theme theme={neutralTheme} mode="light"><main className="freelancer-editor">
+    <FreelancerNavigation current="create" />
     <div className="freelancer-editor-heading">
       <div>
         <h1>Create invoice</h1>
         <p className="form-intro">Add the billing details and line items, then check the rendered invoice.</p>
       </div>
-      <SignOutButton redirectUrl="/freelancer/sign-in">
-        <Button type="button" variant="outline" color="gray">Sign out</Button>
-      </SignOutButton>
     </div>
 
     <nav className="freelancer-section-nav" aria-label="Invoice sections">
@@ -179,7 +177,7 @@ export function FreelancerEditor({ today }: { today: string }) {
         {preview && <section className="designer-summary freelancer-downloads" aria-labelledby="freelancer-downloads" aria-busy={publishing}>
           <h2 id="freelancer-downloads">Invoice downloads</h2>
           {preview.input !== invoice ? <p className="designer-muted">Preview your changes before generating new downloads.</p> : currentDownload ? <>
-            <p className="designer-muted" role="status">Your invoice is ready to download.</p>
+            <p className="designer-muted" role="status">Your invoice is ready to download and saved in invoice history.</p>
             <div className="freelancer-download-actions">
               <Button className="freelancer-pdf" asChild><a href={`/api/freelancer/documents/${currentDownload.id}?format=pdf`}>Download PDF</a></Button>
               <Button variant="outline" asChild><a href={`/api/freelancer/documents/${currentDownload.id}?format=tex`}>Download LaTeX</a></Button>

@@ -55,3 +55,28 @@ export function readInvoiceDocument({ accountId, identity = "agency" }: AccountC
     return rows[0].content;
   }, identity);
 }
+
+export type FreelancerInvoiceSummary = {
+  id: string;
+  number: string;
+  client: string;
+  invoiceDate: string;
+  savedAt: string;
+  currency: string;
+  total: string;
+};
+
+export function listFreelancerInvoices(accountId: string) {
+  return transaction(accountId, async (db) => {
+    const { rows } = await db.query<Omit<FreelancerInvoiceSummary, "savedAt"> & { savedAt: Date }>(`
+      select id, snapshot #>> '{invoice,number}' as number,
+        snapshot #>> '{invoice,client,name}' as client,
+        snapshot #>> '{invoice,invoiceDate}' as "invoiceDate",
+        created_at as "savedAt", snapshot #>> '{invoice,currency}' as currency,
+        snapshot #>> '{totals,total}' as total
+      from freelancer_invoice_documents where account_id=$1
+      order by created_at desc, id desc
+    `, [accountId]);
+    return rows.map((row): FreelancerInvoiceSummary => ({ ...row, savedAt: row.savedAt.toISOString() }));
+  }, "freelancer");
+}

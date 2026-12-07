@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { clerk, clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
 import { unzipSync, strFromU8 } from "fflate";
+import pg from "pg";
+import { getLocalSupabase } from "../scripts/local-supabase.mjs";
 import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
 
 const secretKey = process.env.CLERK_SECRET_KEY;
@@ -26,6 +28,9 @@ test("signed-out freelancer navigation keeps the agency sign-in separate", async
   await expect(page.getByRole("heading", { name: "Create your first invoice" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Sign in to an agency workspace" })).toHaveAttribute("href", "/sign-in");
+  await page.goto("/freelancer/history");
+  await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
+  await expect(page.getByRole("table", { name: "Invoice history results" })).toHaveCount(0);
 });
 
 test.describe("Clerk development flow", () => {
@@ -74,6 +79,14 @@ test.describe("Clerk development flow", () => {
       await clerk.signIn({ page, emailAddress: email });
       await expect(page).toHaveURL(/\/freelancer\/create\/?$/, { timeout: 20_000 });
       await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toBeVisible();
+      const workspace = page.getByRole("navigation", { name: "Freelancer workspace" });
+      const historyLink = workspace.getByRole("link", { name: "Invoice history" });
+      if (isMobile) await historyLink.tap();
+      else await historyLink.press("Enter");
+      await expect(page.getByRole("heading", { name: "No saved invoices yet" })).toBeVisible();
+      await expect(historyLink).toHaveAttribute("aria-current", "page");
+      await page.screenshot({ path: testInfo.outputPath(`invoice-history-empty-${testInfo.project.name}.png`), scale: "css" });
+      await page.getByRole("link", { name: "Create your first invoice" }).click();
       await expect(page.getByRole("region", { name: "Invoice preview" })).toContainText("Enter your invoice details");
       await expect(page.getByLabel("Invoice number")).toHaveAttribute("placeholder", "e.g. INV-001");
       await expect(page.getByLabel("Invoice number")).toHaveValue("");
@@ -249,6 +262,13 @@ test.describe("Clerk development flow", () => {
       expect(published.reused).toBe(true);
       expect(links.pdf).toBe(`${documentsUrl}/${published.id}?format=pdf`);
 
+      const newer = await page.request.post(documentsUrl, {
+        headers: { Origin: baseURL },
+        data: { invoice: { ...submitted, client: { ...submitted.client, name: "Orchard Research" } } },
+      });
+      expect(newer.status()).toBe(200);
+      expect((await newer.json()).id).not.toBe(published.id);
+
       const strangerEmail = `freelancer-${randomUUID().slice(0, 12)}+clerk_test@example.com`;
       const newStranger = await clerkApi("users", { method: "POST", body: { email_address: [strangerEmail], skip_password_requirement: true } });
       expect(newStranger.ok).toBe(true);
@@ -262,6 +282,9 @@ test.describe("Clerk development flow", () => {
         await expect(strangerPage).toHaveURL(/\/freelancer\/create\/?$/);
         const strangerContacts = await strangerContext.request.get(contactsUrl);
         expect(await strangerContacts.json()).toEqual({ contacts: [] });
+        await strangerPage.getByRole("link", { name: "Invoice history" }).click();
+        await expect(strangerPage.getByRole("heading", { name: "No saved invoices yet" })).toBeVisible();
+        await expect(strangerPage.getByText(exampleInvoice.number)).toHaveCount(0);
         for (const url of Object.values(links)) {
           const forbidden = await strangerContext.request.get(url);
           expect(forbidden.status()).toBe(404);
@@ -274,10 +297,65 @@ test.describe("Clerk development flow", () => {
       await page.getByLabel("Quantity", { exact: true }).fill("3");
       await expect(page.getByRole("status").filter({ hasText: "Showing the last rendered preview." })).toBeVisible();
       await expect(downloads.getByRole("link", { name: "Download PDF" })).toHaveCount(0);
+
+      await historyLink.click();
+      const saved = page.getByRole("table", { name: "Invoice history results" });
+      const rows = saved.getByRole("row").filter({ hasText: exampleInvoice.number });
+      await expect(rows).toHaveCount(2);
+      await expect(rows.first()).toContainText("Orchard Research");
+      await expect(rows.last()).toContainText(exampleInvoice.client.name);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      const search = page.getByRole("searchbox", { name: "Search invoices" });
+      await search.fill("  merIDIAN  ");
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText("USD 354.00");
+      await search.fill("unknown-invoice");
+      await expect(page.getByRole("heading", { name: "No matching invoices" })).toBeVisible();
+      await page.getByRole("button", { name: "Clear search" }).click();
+      await expect(search).toHaveValue("");
+      await expect(search).toBeFocused();
+      await search.fill(exampleInvoice.number);
+      await expect(rows).toHaveCount(2);
+      await page.screenshot({ path: testInfo.outputPath(`invoice-history-${testInfo.project.name}.png`), scale: "css" });
+      const original = rows.filter({ hasText: exampleInvoice.client.name });
+      const formats = original.getByRole("button", { name: `More formats for ${exampleInvoice.number}` });
+      for (const [format, name] of [["pdf", "PDF"], ["tex", "Editable LaTeX"], ["zip", "Source package"]]) {
+        if (format !== "pdf") {
+          if (isMobile) await formats.tap();
+          else await formats.press("Enter");
+        }
+        const link = format === "pdf" ? original.getByRole("link", { name }) : page.getByRole("menuitem", { name });
+        await expect(link).toHaveAttribute("href", links[format]);
+        const ready = page.waitForEvent("download");
+        await link.click();
+        const artifact = await ready;
+        const path = testInfo.outputPath(`history-original.${format}`);
+        await artifact.saveAs(path);
+        expect(readFileSync(path).equals(readFileSync(files[format]))).toBe(true);
+      }
+
+      if (!isMobile) {
+        const db = new pg.Client({ connectionString: getLocalSupabase().DB_URL, connectionTimeoutMillis: 3_000 });
+        await db.connect();
+        try {
+          await db.query("begin; set local idle_in_transaction_session_timeout = '20s'; lock table invoice_workbench.freelancer_invoice_documents in access exclusive mode");
+          await page.goto("/freelancer/history", { waitUntil: "commit" });
+          await expect(page.getByRole("status", { name: "Loading invoice history" })).toBeVisible();
+          await page.screenshot({ path: testInfo.outputPath("invoice-history-loading-desktop.png"), scale: "css" });
+          await expect(page.getByRole("main").getByRole("alert")).toContainText("Invoice history could not load", { timeout: 12_000 });
+          await page.screenshot({ path: testInfo.outputPath("invoice-history-error-desktop.png"), scale: "css" });
+        } finally {
+          await db.query("rollback").finally(() => db.end());
+        }
+        await page.getByRole("button", { name: "Try again" }).click();
+        await expect(saved.getByRole("row").filter({ hasText: exampleInvoice.number })).toHaveCount(2);
+      }
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
       expect((await page.request.post(previewUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } })).status()).toBe(401);
       expect((await page.request.get(links.pdf)).status()).toBe(401);
+      await page.goto("/freelancer/history");
+      await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
       await page.goto("/workspace");
       await expect(page).toHaveURL(/\/sign-in\/?$/);
     } finally {
