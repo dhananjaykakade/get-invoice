@@ -18,7 +18,7 @@ export function invoiceGenerationSchema(presentation: InvoicePresentation) {
     return freezeTree({
       invoice,
       presentation,
-      rendererRevision: presentation === "agency-draft" ? draftRevision : "xelatex-4",
+      rendererRevision: presentation === "agency-draft" ? draftRevision : invoice.taxLabel ? "xelatex-5" : "xelatex-4",
       totals: visibleTotals(invoice),
     });
   }).brand<"InvoiceGenerationSnapshot">();

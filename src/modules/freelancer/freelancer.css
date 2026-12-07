@@ -46,6 +46,20 @@
 .freelancer-form .freelancer-preview-action:not(:disabled) { background: var(--accent); color: white; }
 .freelancer-form .freelancer-preview-action:not(:disabled):hover { background: var(--accent-hover); }
 .freelancer-editor-error { margin: var(--space-4); }
+.freelancer-tax { border: 1px solid var(--line); border-radius: var(--radius); }
+.freelancer-form .freelancer-tax > summary { padding-inline: var(--space-4); background: var(--canvas); }
+.freelancer-form .freelancer-tax > .designer-fields { padding: var(--space-4); }
+.freelancer-tax .designer-muted { margin: 0; }
+.freelancer-tax a { color: var(--accent); }
+.freelancer-tax select { min-width: 0; width: 100%; }
+.freelancer-tax .designer-field > input { min-height: var(--control-height); min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
+.freelancer-tax-action { align-self: end; justify-items: start; }
+.freelancer-downloads { display: grid; justify-items: start; gap: var(--space-3); }
+.freelancer-downloads .designer-muted { margin: 0; }
+.freelancer-download-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.freelancer-tax-action .rt-Button, .freelancer-downloads .rt-Button { border-radius: var(--radius); }
+.freelancer-downloads .freelancer-pdf { background: var(--accent); color: white; }
+.freelancer-downloads .freelancer-pdf:hover { background: var(--accent-hover); }
 .freelancer-document { position: sticky; top: var(--space-4); }
 .freelancer-document .designer-preview-area { max-height: 48dvh; overflow: auto; }
 .freelancer-paper { max-width: 100%; }

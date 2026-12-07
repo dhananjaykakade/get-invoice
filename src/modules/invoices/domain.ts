@@ -13,7 +13,8 @@ const email = text(120).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const date = z.iso.date();
 const color = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a six-digit hex color.").transform((value) => value.toUpperCase());
 const decimal = (digits: number) => z.string().regex(new RegExp(digits ? `^\\d{1,9}(?:\\.\\d{1,${digits}})?$` : "^\\d{1,9}$"), { error: "Enter a nonnegative decimal with the supported precision.", abort: true });
-const percent = decimal(2).refine((value) => scaled(value, 2) <= 10_000n, "Enter a percentage from 0 to 100.");
+export const percent = decimal(2).refine((value) => scaled(value, 2) <= 10_000n, "Enter a percentage from 0 to 100.");
+export const invoiceTaxLabels = ["GST", "VAT", "HST", "GST/HST", "Sales tax", "Consumption tax", "Tax"] as const;
 const asset = z.string().max(320_000).regex(/^[A-Za-z0-9+/]*={0,2}$/).optional();
 
 export const settingsSchema = z.strictObject({
@@ -34,6 +35,7 @@ export const invoiceSchema = z.strictObject({
   invoiceDate: date, dueDate: date, period: text(80), purchaseOrder: text(100),
   currency: z.enum(["USD", "EUR", "GBP", "INR", "CAD", "AUD", "JPY", "KWD"]),
   terms: text(220), lines: z.array(lineSchema).min(1).max(maxLines),
+  taxLabel: z.enum(invoiceTaxLabels).optional(),
   charges: decimal(3), paid: decimal(3),
   payment: text(700), bank: text(420), footer: text(500), conditions: text(700), signatory: text(120),
   assets: z.strictObject({ logo: asset, signature: asset, stamp: asset }),

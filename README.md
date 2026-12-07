@@ -38,6 +38,8 @@ On Windows, set `npm_config_node_linker=hoisted` if your environment disallows d
 2. Add the matching `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to `.env.local`. Keep `APP_ORIGIN` identical to the browser URL, including its port. Keep the secret key server-side and out of Git.
 3. Restart the local app and open `/freelancer/sign-in`. Google sign-in or registration opens `/freelancer/create` directly. Fill in the invoice details, company, client and line items, then select **Preview invoice**. Preview uses the existing Docker renderer. Agency accounts can still open `/sign-in`.
 
+Open **Calculate GST, VAT or sales tax** to select a country, confirm a reference rate or enter one manually, and apply it to the current lines. After previewing the invoice, select **Prepare downloads** to get a PDF, editable LaTeX and a ZIP with any images. The local database must have the latest migrations. In Overleaf, upload the ZIP as a project and choose XeLaTeX before compiling.
+
 For the Clerk browser tests, load the development keys into the Playwright process environment and set `CLERK_E2E=1`. The opt-in tests create and clean up disposable development users. `pnpm test:ui freelancer.browser.spec.mjs` covers the Google handoff and the signed-in editor. Use a development app with Google enabled. The Google consent screen requires an interactive Google identity for a live round trip.
 
 ## Verify a checkout

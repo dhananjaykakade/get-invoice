@@ -48,3 +48,9 @@ Missing sessions receive `401 AUTH_REQUIRED`. Unrecognized IDs and another accou
 ## Freelancer invoice preview
 
 `POST /api/freelancer/preview` accepts `{ invoice }` and returns `{ pages, images }` using the finished presentation. Each image is a base64 PNG. This call is read-only and requires a verified Clerk session, `Origin` matching `APP_ORIGIN` and an `application/json` body of at most 1,080,000 bytes. Each account can request 12 renders per minute per server process. The shared worker applies its existing resource limits. Responses are private and use the standard request ID and error shape. The agency preview endpoint and its session requirements continue to apply to agency users.
+
+`POST /api/freelancer/documents` accepts the same body, input bounds and session checks. It stores the finished artifact set and returns `{ id, reused }` with HTTP 200. The normalized snapshot and renderer revision form the per-account idempotency key. Retrying the same input returns the original document ID. Concurrent requests can render before the database replay check, but only one document is published. Publication has a separate limit of six requests per minute per account per server process. A full document store returns `409 DOCUMENT_QUOTA`.
+
+`GET /api/freelancer/documents/:id?format=pdf|tex|zip` authenticates the Clerk owner and delivers an attachment directly. Signed-out requests return 401, and foreign and missing documents return the same 404. Responses are private and non-cacheable. The ZIP contains the same editable TeX and normalized image assets used to generate the PDF.
+
+The invoice schema accepts an optional controlled `taxLabel` and retains the existing `lines[].tax` percentage. The label affects finished output. The tax calculation still applies each line's rate after its discount using the currency's minor-unit rounding rules.

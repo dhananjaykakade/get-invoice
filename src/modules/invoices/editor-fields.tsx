@@ -35,9 +35,10 @@ export function Section({ id, title, expanded, children }: { id?: string; title:
   </details>;
 }
 
-export function InvoiceFields({ invoice, update, fail, totals, children, Input = Field }: {
+export function InvoiceFields({ invoice, update, fail, totals, children, taxControls, Input = Field }: {
   invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[]; children?: ReactNode;
   Input?: ComponentType<ComponentProps<typeof Field>>;
+  taxControls?: ReactNode;
 }) {
   const layoutHint = useId();
   function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: Pick<FieldProps, "type" | "multiline" | "numeric" | "example" | "hint">) {
@@ -107,6 +108,7 @@ export function InvoiceFields({ invoice, update, fail, totals, children, Input =
       </div>
     </Section>
     <Section id="invoice-items" title="Line items and tax" expanded>
+      {taxControls}
       {invoice.lines.map((line, index) => <fieldset className="designer-line" key={index}>
         <legend>Line {index + 1}</legend>
         <Input label="Description" example="Homepage design and two rounds of revisions" value={line.description} multiline change={(value) => patchLine(index, "description", value)} />

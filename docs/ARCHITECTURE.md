@@ -89,13 +89,15 @@ The finished invoice service publishes the validated snapshot, PDF, TeX and sour
 
 The public home page shows an interactive synthetic invoice and links to the freelancer editor and agency sign-in. It can render without authentication or database access. A signed-out visitor who opens the freelancer editor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
 
-Clerk owns the freelancer identity. The preview flow keeps input in the editor and does not create an agency or a stored invoice version. Supabase still owns agency email-code sessions, memberships and draft downloads. A Clerk session alone cannot access the agency workspace. Saving finalized freelancer documents requires linking verified Clerk identities to private artifact ownership in the first-invoice slice. [FEATURE-014 plan](plans/FEATURE-014.md)
+Clerk owns the freelancer identity. Preview keeps input in the editor. Publication stores finished artifacts under the verified Clerk user ID. Supabase owns agency email-code sessions, memberships and draft downloads. Agency and freelancer document access use separate row-level policy contexts. [FEATURE-018 plan](plans/FEATURE-018.md)
 
 ## Existing application boundary
 
 The freelancer worksheet supplies Astryx text controls to the shared invoice field groups. The route loads Astryx’s precompiled styles and wraps the editor in its theme. The form continues to use the same validation, state, totals and authenticated preview API.
 
 The shared field groups provide display-only examples and descriptions to the freelancer controls. The editor sends only its validated invoice state to the renderer.
+
+The tax calculator uses country reference rates to fill editable line percentages on explicit user action. Every output uses the same post-discount, minor-unit calculation from the normalized invoice. The country selector supplies guidance. The input snapshot carries the selected tax label and actual line percentages.
 
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 

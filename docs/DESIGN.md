@@ -20,3 +20,5 @@
 Radix Themes `3.3.0` provides buttons, inputs, callouts, spinners, badges and tables, and Radix Icons `1.3.2` provides the line icon set. Both are MIT-licensed. Keep the existing native dialogs for focus management and the app's keyboard search. [FEATURE-004 design research](plans/FEATURE-004.md#workflow-and-design).
 
 The freelancer invoice worksheet uses Astryx `TextInput`, `TextArea` and `Button` with the Neutral theme and precompiled CSS. Scope the integration to the editor route and use the project’s paper, ink, teal and focus tokens. The shared invoice field groups continue to use the existing agency controls by default. [FEATURE-016 plan](plans/FEATURE-016.md)
+
+The first-invoice flow uses a collapsible tax calculator inside the line-item section. Selecting a country suggests a rate when available. Applying the rate is a separate action. The document preview carries the download controls and a visible message when edits make the preview stale. [FEATURE-018 plan](plans/FEATURE-018.md)

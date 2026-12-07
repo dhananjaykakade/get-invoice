@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { clerk, clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, test } from "@playwright/test";
-import { exampleInvoice } from "./fixtures/invoice-data.mjs";
+import { unzipSync, strFromU8 } from "fflate";
+import { exampleInvoice, tinyPng } from "./fixtures/invoice-data.mjs";
 
 const secretKey = process.env.CLERK_SECRET_KEY;
 const publishableKey = process.env.CLERK_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -50,12 +53,14 @@ test.describe("Clerk development flow", () => {
     expect(target.searchParams.get("redirect_uri")).toBeTruthy();
   });
 
-  test("a new verified freelancer goes straight to the editor and previews an invoice", async ({ page, baseURL, isMobile }, testInfo) => {
-    test.setTimeout(95_000);
+  test("a new verified freelancer goes straight to the editor and previews an invoice", async ({ browser, page, baseURL, isMobile }, testInfo) => {
+    test.setTimeout(145_000);
     const previewUrl = "/api/freelancer/preview";
+    const documentsUrl = "/api/freelancer/documents";
     const signedOut = await page.request.post(previewUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } });
     expect(signedOut.status()).toBe(401);
     expect((await signedOut.json()).error.code).toBe("AUTH_REQUIRED");
+    expect((await page.request.post(documentsUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } })).status()).toBe(401);
 
     const email = `freelancer-${randomUUID().slice(0, 12)}+clerk_test@example.com`;
     const userResponse = await clerkApi("users", { method: "POST", body: { email_address: [email], skip_password_requirement: true } });
@@ -112,6 +117,31 @@ test.describe("Clerk development flow", () => {
       await page.getByLabel("Unit price").fill("150.00");
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 300.00");
 
+      await page.getByText("Calculate GST, VAT or sales tax", { exact: true }).click();
+      await page.getByLabel("Tax country").selectOption("IN");
+      await expect(page.getByLabel("Tax label")).toHaveValue("GST");
+      await expect(page.getByLabel("Rate (%)")).toHaveValue("");
+      await page.getByLabel("Tax country").selectOption("GB");
+      await expect(page.getByLabel("Rate (%)")).toHaveValue("20");
+      const countryField = await page.getByLabel("Tax country").boundingBox();
+      const labelField = await page.getByLabel("Tax label").boundingBox();
+      if (isMobile) expect(countryField.width).toBeCloseTo(labelField.width, 0);
+      else expect(countryField.x + countryField.width).toBeLessThan(labelField.x);
+      await page.getByLabel("Rate (%)").fill("101");
+      await page.getByRole("button", { name: "Apply to current lines" }).click();
+      await expect(page.locator(".freelancer-tax").getByRole("alert")).toContainText("Enter a rate from 0 to 100");
+      await page.getByLabel("Rate (%)").fill("20");
+      await page.getByRole("button", { name: "Apply to current lines" }).click();
+      await expect(page.getByLabel("Tax %", { exact: true })).toHaveValue("20");
+      await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 60.00");
+      await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 360.00");
+      await page.locator(".freelancer-tax").screenshot({ path: testInfo.outputPath(`freelancer-tax-${testInfo.project.name}.png`), scale: "css" });
+      await page.getByText("Branding and authorization", { exact: true }).click();
+      await page.getByLabel("Company logo").setInputFiles({
+        name: "mark.png", mimeType: "image/png",
+        buffer: Buffer.from(tinyPng, "base64"),
+      });
+
       await page.route(`**${previewUrl}`, (route) => route.fulfill({ status: 503, json: { error: { code: "RENDER_UNAVAILABLE" } } }), { times: 1 });
       const previewRequest = page.waitForRequest((request) => request.url().endsWith(previewUrl) && request.method() === "POST");
       await preview.click();
@@ -131,11 +161,75 @@ test.describe("Clerk development flow", () => {
         await page.getByRole("region", { name: "Invoice preview" }).screenshot({ path: testInfo.outputPath("freelancer-mobile-preview.png"), scale: "css" });
       }
 
+      const noOrigin = await page.request.post(documentsUrl, { data: { invoice: submitted } });
+      expect(noOrigin.status()).toBe(403);
+      const prepare = page.getByRole("button", { name: "Prepare downloads" });
+      await page.route(`**${documentsUrl}`, (route) => route.fulfill({ status: 503, json: { error: { code: "PUBLISH_UNAVAILABLE" } } }), { times: 1 });
+      await prepare.click();
+      await expect(editorAlert).toContainText("Downloads could not be prepared");
+      await prepare.click();
+      const downloads = page.getByRole("region", { name: "Invoice downloads" });
+      await expect(downloads.getByRole("link", { name: "Download PDF" })).toBeVisible({ timeout: 50_000 });
+      await downloads.screenshot({ path: testInfo.outputPath(`freelancer-downloads-${testInfo.project.name}.png`), scale: "css" });
+
+      const links = {};
+      const files = {};
+      for (const [name, format] of [["Download PDF", "pdf"], ["Download LaTeX", "tex"], ["Source package", "zip"]]) {
+        const link = downloads.getByRole("link", { name, exact: true });
+        links[format] = await link.getAttribute("href");
+        const ready = page.waitForEvent("download");
+        await link.click();
+        const artifact = await ready;
+        expect(artifact.suggestedFilename()).toMatch(new RegExp(`\\.${format}$`));
+        files[format] = testInfo.outputPath(artifact.suggestedFilename());
+        await artifact.saveAs(files[format]);
+      }
+      const pdf = execFileSync("pdftotext", ["-layout", files.pdf, "-"], { encoding: "utf8", windowsHide: true });
+      expect(pdf).toMatch(/VAT\s+60\.00/);
+      expect(pdf).toContain("360.00");
+      expect(pdf).not.toMatch(/\bDraft\b/);
+      const tex = readFileSync(files.tex, "utf8");
+      expect(tex).toContain("VAT & 60.00");
+      const source = unzipSync(readFileSync(files.zip));
+      expect(strFromU8(source["invoice.tex"])).toBe(tex);
+      expect(strFromU8(source["README.txt"])).toContain("XeLaTeX");
+      expect(source["logo.png"]).toBeDefined();
+      const documentGet = await page.request.get(links.pdf);
+      expect(documentGet.headers()["cache-control"]).toContain("no-store");
+      expect(documentGet.headers()["cross-origin-resource-policy"]).toBe("same-origin");
+      const replay = await page.request.post(documentsUrl, { headers: { Origin: baseURL }, data: { invoice: submitted } });
+      expect(replay.status()).toBe(200);
+      const published = await replay.json();
+      expect(published.reused).toBe(true);
+      expect(links.pdf).toBe(`${documentsUrl}/${published.id}?format=pdf`);
+
+      const strangerEmail = `freelancer-${randomUUID().slice(0, 12)}+clerk_test@example.com`;
+      const newStranger = await clerkApi("users", { method: "POST", body: { email_address: [strangerEmail], skip_password_requirement: true } });
+      expect(newStranger.ok).toBe(true);
+      const stranger = await newStranger.json();
+      const strangerContext = await browser.newContext({ baseURL });
+      try {
+        const strangerPage = await strangerContext.newPage();
+        await setupClerkTestingToken({ page: strangerPage });
+        await strangerPage.goto("/freelancer/sign-in");
+        await clerk.signIn({ page: strangerPage, emailAddress: strangerEmail });
+        await expect(strangerPage).toHaveURL(/\/freelancer\/create\/?$/);
+        for (const url of Object.values(links)) {
+          const forbidden = await strangerContext.request.get(url);
+          expect(forbidden.status()).toBe(404);
+          expect((await forbidden.json()).error.code).toBe("DOCUMENT_NOT_FOUND");
+        }
+      } finally {
+        await strangerContext.close();
+        expect((await clerkApi(`users/${encodeURIComponent(stranger.id)}`, { method: "DELETE" })).ok).toBe(true);
+      }
       await page.getByLabel("Quantity", { exact: true }).fill("3");
       await expect(page.getByRole("status").filter({ hasText: "Showing the last rendered preview." })).toBeVisible();
+      await expect(downloads.getByRole("link", { name: "Download PDF" })).toHaveCount(0);
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
       expect((await page.request.post(previewUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } })).status()).toBe(401);
+      expect((await page.request.get(links.pdf)).status()).toBe(401);
       await page.goto("/workspace");
       await expect(page).toHaveURL(/\/sign-in\/?$/);
     } finally {

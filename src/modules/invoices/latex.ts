@@ -37,7 +37,8 @@ export function invoiceLatex(invoice: Invoice, totals: ReturnType<typeof visible
   const detail = [["Invoice date", invoice.invoiceDate], ["Due date", invoice.dueDate], ["Billing period", invoice.period], ["Purchase order", invoice.purchaseOrder], ["Payment terms", invoice.terms]]
     .filter(([label, value]) => value && (layout !== "statement" || label !== "Due date"))
     .map(([label, value]) => `\\textbf{${label}}: ${e(value)}\\par`).join("\n");
-  const summary = [["Subtotal", totals.subtotal], ["Discounts", totals.discounts], ["Taxes", totals.taxes], ["Additional charges", totals.charges], ["Grand total", totals.total], ["Amount paid", totals.paid], ["Outstanding balance", totals.balance]]
+  const taxLabel = !isDraft && invoice.taxLabel ? invoice.taxLabel : "Taxes";
+  const summary = [["Subtotal", totals.subtotal], ["Discounts", totals.discounts], [taxLabel, totals.taxes], ["Additional charges", totals.charges], ["Grand total", totals.total], ["Amount paid", totals.paid], ["Outstanding balance", totals.balance]]
     .map(([label, value]) => `${label}${label === "Outstanding balance" ? " (" + invoice.currency + ")" : ""} & ${e(value)} \\\\`).join("\n");
   const lines = invoice.lines.map((line, index) =>
     `${e(line.description)} & ${e(line.quantity)} ${line.unit ? e(line.unit) : ""} & ${e(money(scaled(line.unitPrice, currencies[invoice.currency]), invoice.currency))} & ${e(line.discount)}\\% & ${e(line.tax)}\\% & ${e(totals.lines[index])} \\\\`).join("\n");
