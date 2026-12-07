@@ -23,6 +23,8 @@ export default defineConfig({
       SUPABASE_PUBLISHABLE_KEY: stack.PUBLISHABLE_KEY,
       INVOICE_DATABASE_URL: stack.DB_URL,
       INVOICE_RENDERER: "docker",
+      REMINDER_SMTP_URL: "",
+      REMINDER_MAILPIT_URL: stack.MAILPIT_URL,
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

@@ -46,6 +46,8 @@ Open **Invoice history** to search saved invoices by number or client and downlo
 
 Use **Payment status** to filter the history. **Mark paid** records a manual status change. **Mark unpaid** corrects it. The Unpaid filter includes overdue invoices. The original invoice and its downloads keep the payment amounts entered when it was saved.
 
+Select **Remind client** on an unpaid or overdue invoice, check the saved recipient and message, then select **Send reminder**. `pnpm dev:local` sends reminders to the local Mailpit inbox. When using `pnpm dev`, set `REMINDER_MAILPIT_URL=http://127.0.0.1:54324` in `.env.local` to use that inbox. Live sending uses a server-only `REMINDER_SMTP_URL` and `REMINDER_FROM` address approved by the relay. SMTP requires TLS. [SMTP configuration](https://nodemailer.com/smtp)
+
 For the Clerk browser tests, load the development keys into the Playwright process environment and set `CLERK_E2E=1`. The opt-in tests create and clean up disposable development users. `pnpm test:ui freelancer.browser.spec.mjs` covers the Google handoff and the signed-in editor. Use a development app with Google enabled. The Google consent screen requires an interactive Google identity for a live round trip.
 
 ## Verify a checkout

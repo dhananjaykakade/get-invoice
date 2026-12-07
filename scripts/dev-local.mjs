@@ -22,7 +22,7 @@ try {
     stdio: "inherit",
     env: { ...process.env, APP_ORIGIN: "http://localhost:3000", SUPABASE_URL: stack.API_URL,
       SUPABASE_PUBLISHABLE_KEY: stack.PUBLISHABLE_KEY, INVOICE_DATABASE_URL: stack.DB_URL,
-      INVOICE_RENDERER: "docker" },
+      INVOICE_RENDERER: "docker", REMINDER_SMTP_URL: "", REMINDER_MAILPIT_URL: stack.MAILPIT_URL },
   });
   server.once("error", () => { console.error("Next.js could not start."); process.exitCode = 1; });
   server.once("exit", (code) => { process.exitCode = code ?? 1; });

@@ -54,6 +54,18 @@
 .freelancer-history-payment { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 .freelancer-history-payment .rt-Button { margin: 0; border-radius: var(--radius); }
 .freelancer-history-payment .rt-Button[aria-disabled="true"] { opacity: .65; cursor: default; }
+.freelancer-reminder-dialog { max-height: min(86dvh, 680px); overflow-y: auto; }
+.freelancer-reminder-dialog :is(.freelancer-reminder-address, .freelancer-reminder-message, .rt-CalloutRoot) { margin-top: var(--space-4); }
+.freelancer-reminder-address { display: grid; gap: var(--space-2); }
+.freelancer-reminder-address div { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: var(--space-2); }
+.freelancer-reminder-address dt { color: var(--muted); }
+.freelancer-reminder-address dd { margin: 0; overflow-wrap: anywhere; }
+.freelancer-reminder-message { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--canvas); white-space: pre-wrap; overflow-wrap: anywhere; }
+.freelancer-reminder-loading { height: 112px; margin-top: var(--space-4); }
+.freelancer-reminder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
+.freelancer-reminder-actions .rt-Button { min-height: var(--control-height); border-radius: var(--radius); }
+.freelancer-reminder-send:not(:disabled) { background: var(--accent); color: white; }
+.freelancer-reminder-send:not(:disabled):hover { background: var(--accent-hover); }
 .freelancer-history-table .freelancer-history-amount { text-align: right; width: 18%; font-variant-numeric: tabular-nums; }
 .freelancer-history-date { width: 25%; }
 .freelancer-history-files { width: 248px; text-align: right; }

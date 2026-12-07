@@ -60,6 +60,124 @@ test.describe("Clerk development flow", () => {
     expect(target.searchParams.get("redirect_uri")).toBeTruthy();
   });
 
+  test("freelancer payment reminders send once after review", async ({ page, browser, baseURL, isMobile }, testInfo) => {
+    test.setTimeout(120_000);
+    const suffix = randomUUID().slice(0, 8);
+    const email = `reminder-${suffix}+clerk_test@example.com`;
+    const recipient = `client-${suffix}@example.test`;
+    const response = await clerkApi("users", { method: "POST", body: { email_address: [email], skip_password_requirement: true } });
+    expect(response.ok).toBe(true);
+    const { id: accountId } = await response.json();
+    const origin = { Origin: baseURL };
+    const { MAILPIT_URL: mailpit } = getLocalSupabase();
+    async function messagesTo(address) {
+      const result = await fetch(`${mailpit}/api/v1/messages?limit=100`, { signal: AbortSignal.timeout(5_000) });
+      expect(result.ok).toBe(true);
+      const { messages } = await result.json();
+      return messages.filter((message) => message.To.some((to) => to.Address === address));
+    }
+    async function publish(number, dueDate, address) {
+      const response = await page.request.post("/api/freelancer/documents", {
+        headers: origin,
+        data: { invoice: { ...exampleInvoice, number, invoiceDate: invoiceDay(-20), dueDate, client: { ...exampleInvoice.client, email: address } } },
+      });
+      expect(response.status()).toBe(200);
+      return (await response.json()).id;
+    }
+    try {
+      await setupClerkTestingToken({ page });
+      await page.goto("/freelancer/sign-in");
+      await clerk.signIn({ page, emailAddress: email });
+      await expect(page).toHaveURL(/\/freelancer\/create\/?$/);
+      const overdue = await publish("INV-FOLLOWUP", invoiceDay(-5), recipient);
+      const upcomingEmail = `upcoming-${suffix}@example.test`;
+      const upcoming = await publish("INV-UPCOMING", invoiceDay(7), upcomingEmail);
+      await publish("INV-NO-EMAIL", invoiceDay(7), "");
+      await page.goto("/freelancer/history");
+
+      const missing = page.getByRole("row").filter({ hasText: "INV-NO-EMAIL" });
+      await missing.getByRole("button", { name: "Remind client" }).click();
+      const dialog = page.getByRole("dialog", { name: "Send payment reminder" });
+      await expect(dialog.getByRole("alert")).toContainText("This saved invoice has no client email");
+      await expect(dialog.getByRole("button", { name: "Send reminder" })).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Close" }).click();
+
+      const overdueRow = page.getByRole("row").filter({ hasText: "INV-FOLLOWUP" });
+      const review = overdueRow.getByRole("button", { name: "Remind client" });
+      if (isMobile) await review.tap();
+      else await review.press("Enter");
+      await expect(dialog.getByText(recipient, { exact: true })).toBeVisible();
+      await expect(dialog).toContainText("Payment reminder for invoice INV-FOLLOWUP");
+      await expect(dialog).toContainText("USD 1,853.20");
+      expect(await messagesTo(recipient)).toHaveLength(0);
+      await page.screenshot({
+        path: testInfo.outputPath(`freelancer-reminder-${testInfo.project.name}.png`),
+        scale: "css",
+        animations: "disabled",
+      });
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(dialog).toBeHidden();
+      if (!isMobile) await expect(review).toBeFocused();
+      expect(await messagesTo(recipient)).toHaveLength(0);
+
+      await review.click();
+      const url = `/api/freelancer/documents/${overdue}/reminder`;
+      const sendRequest = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith(url));
+      await dialog.getByRole("button", { name: "Send reminder" }).click();
+      const { key } = (await sendRequest).postDataJSON();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText("Reminder sent.", { exact: true })).toBeVisible();
+      const replay = await page.request.post(url, { headers: origin, data: { key } });
+      expect(await replay.json()).toEqual({ state: "sent" });
+      const duplicate = await page.request.post(url, { headers: origin, data: { key: randomUUID() } });
+      expect(duplicate.status()).toBe(429);
+      expect((await duplicate.json()).error.code).toBe("REMINDER_RECENT");
+      await expect.poll(async () => (await messagesTo(recipient)).length).toBe(1);
+      const [sent] = await messagesTo(recipient);
+      const mail = await (await fetch(`${mailpit}/api/v1/message/${sent.ID}`)).json();
+      expect(mail.Subject).toBe("Payment reminder for invoice INV-FOLLOWUP");
+      expect(mail.Text).toContain("USD 1,853.20");
+      expect(mail.Text).not.toMatch(/https?:\/\//);
+      expect(mail.Attachments ?? []).toHaveLength(0);
+
+      const upcomingRow = page.getByRole("row").filter({ hasText: "INV-UPCOMING" });
+      await upcomingRow.getByRole("button", { name: "Remind client" }).click();
+      await expect(dialog.getByText(upcomingEmail, { exact: true })).toBeVisible();
+      const upcomingUrl = `/api/freelancer/documents/${upcoming}/reminder`;
+      expect((await page.request.post(upcomingUrl, { data: { key: randomUUID() } })).status()).toBe(403);
+      await page.route(`**${upcomingUrl}`, (route) => route.fulfill({ json: { state: "failed" } }), { times: 1 });
+      await dialog.getByRole("button", { name: "Send reminder" }).click();
+      await expect(dialog.getByRole("alert")).toContainText("The mail service rejected the reminder");
+      await expect(dialog.getByRole("button", { name: "Send reminder" })).toBeEnabled();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+
+      const upcomingKey = randomUUID();
+      const deliveries = await Promise.all(Array.from({ length: 2 }, () =>
+        page.request.post(upcomingUrl, { headers: origin, data: { key: upcomingKey } })));
+      expect(deliveries.map((delivery) => delivery.status())).toEqual([200, 200]);
+      const states = await Promise.all(deliveries.map((delivery) => delivery.json()));
+      expect(states.every(({ state }) => ["sent", "pending"].includes(state))).toBe(true);
+      expect(states.some(({ state }) => state === "sent")).toBe(true);
+      await expect.poll(async () => (await messagesTo(upcomingEmail)).length).toBe(1);
+
+      await upcomingRow.getByRole("button", { name: "Mark paid" }).click();
+      await expect(upcomingRow.getByText("Paid", { exact: true })).toBeVisible();
+      await expect(upcomingRow.getByRole("button", { name: "Remind client" })).toHaveCount(0);
+      const paid = await page.request.post(upcomingUrl, { headers: origin, data: { key: randomUUID() } });
+      expect(paid.status()).toBe(409);
+      expect((await paid.json()).error.code).toBe("INVOICE_PAID");
+
+      const signedOut = await browser.newContext({ baseURL });
+      try {
+        expect((await signedOut.request.post(url, { headers: origin, data: { key: randomUUID() } })).status()).toBe(401);
+      } finally {
+        await signedOut.close();
+      }
+    } finally {
+      expect((await clerkApi(`users/${encodeURIComponent(accountId)}`, { method: "DELETE" })).ok).toBe(true);
+    }
+  });
+
   test("a new verified freelancer goes straight to the editor and previews an invoice", async ({ browser, page, baseURL, isMobile }, testInfo) => {
     test.setTimeout(165_000);
     const previewUrl = "/api/freelancer/preview";
@@ -310,6 +428,10 @@ test.describe("Clerk development flow", () => {
         });
         expect(forbiddenPayment.status()).toBe(404);
         expect((await forbiddenPayment.json()).error.code).toBe("DOCUMENT_NOT_FOUND");
+        const foreignReminder = await strangerContext.request.post(`${documentsUrl}/${overdueId}/reminder`, {
+          headers: { Origin: baseURL }, data: { key: randomUUID() },
+        });
+        expect(foreignReminder.status()).toBe(404);
         for (const url of Object.values(links)) {
           const forbidden = await strangerContext.request.get(url);
           expect(forbidden.status()).toBe(404);

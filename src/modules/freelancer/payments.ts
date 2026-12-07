@@ -1,7 +1,20 @@
 import "server-only";
 
+import type { PoolClient } from "pg";
 import { InvoiceError, transaction } from "../invoices/database";
 import { hasNoInvoiceBalance, type PaymentState } from "./payment-status";
+
+export async function lockInvoicePayment(db: PoolClient, accountId: string, id: string) {
+  await db.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`freelancer:payment:${accountId}:${id}`]);
+}
+
+export async function currentInvoicePayment(db: PoolClient, accountId: string, id: string) {
+  const { rows: [latest] } = await db.query<PaymentState>(`
+    select paid, version from freelancer_invoice_payment_events
+    where account_id=$1 and document_id=$2 order by version desc limit 1
+  `, [accountId, id]);
+  return latest ?? { paid: false, version: 0 };
+}
 
 export function setInvoicePayment(accountId: string, id: string, paid: boolean, expectedVersion: number) {
   return transaction(accountId, async (db) => {
@@ -16,12 +29,8 @@ export function setInvoicePayment(accountId: string, id: string, paid: boolean, 
       return { paid: true, version: 0, changed: false };
     }
 
-    await db.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`freelancer:payment:${accountId}:${id}`]);
-    const { rows: [latest] } = await db.query<PaymentState>(`
-      select paid, version from freelancer_invoice_payment_events
-      where account_id=$1 and document_id=$2 order by version desc limit 1
-    `, [accountId, id]);
-    const current = latest ?? { paid: false, version: 0 };
+    await lockInvoicePayment(db, accountId, id);
+    const current = await currentInvoicePayment(db, accountId, id);
     if (current.paid === paid) return { ...current, changed: false };
     if (current.version !== expectedVersion) throw new InvoiceError(409, "PAYMENT_CHANGED");
 

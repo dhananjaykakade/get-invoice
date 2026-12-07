@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { FreelancerInvoiceSummary } from "../invoices/documents";
 import { FreelancerNavigation } from "./navigation";
 import { invoicePaymentStatus, type PaymentState, type PaymentStatus } from "./payment-status";
+import { ReminderDialog } from "./reminder-dialog";
 
 const invoiceDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 const savedDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" });
@@ -137,6 +138,8 @@ export function InvoiceHistory({ invoices, today }: { invoices: FreelancerInvoic
                     onClick={(event) => void updatePayment(invoice, event.currentTarget)}>
                     {pending === invoice.id ? "Saving…" : invoice.payment.paid ? "Mark unpaid" : "Mark paid"}
                   </Button>}
+                  {!invoice.payment.paid && <ReminderDialog id={invoice.id} number={invoice.number}
+                    onSent={() => setFeedback({ message: "Reminder sent.", error: false })} />}
                 </div>
                 <span className="freelancer-history-mobile-date">Due <time dateTime={invoice.dueDate}>{due}</time></span>
                 <span className="freelancer-history-mobile-date">Issued <time dateTime={invoice.invoiceDate}>{date}</time></span>
