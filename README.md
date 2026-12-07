@@ -40,6 +40,8 @@ On Windows, set `npm_config_node_linker=hoisted` if your environment disallows d
 
 Open **Calculate GST, VAT or sales tax** to select a country, confirm a reference rate or enter one manually, and apply it to the current lines. After previewing the invoice, select **Prepare downloads** to get a PDF, editable LaTeX and a ZIP with any images. The local database must have the latest migrations. In Overleaf, upload the ZIP as a project and choose XeLaTeX before compiling.
 
+In **Company and client**, save company details and client profiles for reuse on future invoices. Select a saved client to copy its billing information into the worksheet. Use each line’s tax menu to search for a country reference rate, select an applicable GST treatment, or enter a custom rate.
+
 For the Clerk browser tests, load the development keys into the Playwright process environment and set `CLERK_E2E=1`. The opt-in tests create and clean up disposable development users. `pnpm test:ui freelancer.browser.spec.mjs` covers the Google handoff and the signed-in editor. Use a development app with Google enabled. The Google consent screen requires an interactive Google identity for a live round trip.
 
 ## Verify a checkout

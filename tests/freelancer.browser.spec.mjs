@@ -54,13 +54,15 @@ test.describe("Clerk development flow", () => {
   });
 
   test("a new verified freelancer goes straight to the editor and previews an invoice", async ({ browser, page, baseURL, isMobile }, testInfo) => {
-    test.setTimeout(145_000);
+    test.setTimeout(165_000);
     const previewUrl = "/api/freelancer/preview";
     const documentsUrl = "/api/freelancer/documents";
+    const contactsUrl = "/api/freelancer/contacts";
     const signedOut = await page.request.post(previewUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } });
     expect(signedOut.status()).toBe(401);
     expect((await signedOut.json()).error.code).toBe("AUTH_REQUIRED");
     expect((await page.request.post(documentsUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } })).status()).toBe(401);
+    expect((await page.request.get(contactsUrl)).status()).toBe(401);
 
     const email = `freelancer-${randomUUID().slice(0, 12)}+clerk_test@example.com`;
     const userResponse = await clerkApi("users", { method: "POST", body: { email_address: [email], skip_password_requirement: true } });
@@ -109,9 +111,29 @@ test.describe("Clerk development flow", () => {
       if (isMobile) await preview.tap();
       else await preview.press("Enter");
       await expect(editorAlert).toContainText("Enter an invoice number, company name, client name");
-      await page.getByLabel("Invoice number").fill(exampleInvoice.number);
+
       await page.getByLabel("Company name", { exact: true }).fill(exampleInvoice.company.name);
+      await page.getByLabel("Phone", { exact: true }).fill(exampleInvoice.company.phone);
       await page.getByLabel("Client name", { exact: true }).fill(exampleInvoice.client.name);
+      await page.getByLabel("Client tax ID").fill("SAMPLE-CLIENT-ID");
+      await page.getByRole("button", { name: "Save company", exact: true }).click();
+      await expect(page.getByText("Company details saved.")).toBeVisible();
+      await page.getByRole("button", { name: "Save client", exact: true }).click();
+      await expect(page.getByText("Client details saved.")).toBeVisible();
+      const savedClient = await page.getByLabel("Saved client").inputValue();
+      await page.getByLabel("Client tax ID").fill("UPDATED-CLIENT-ID");
+      await page.getByRole("button", { name: "Update saved client" }).click();
+      await expect(page.getByText("Client details saved.")).toBeVisible();
+      expect((await page.request.get(contactsUrl)).headers()["cache-control"]).toContain("no-store");
+      expect((await page.request.put(contactsUrl, { data: { id: savedClient, kind: "client", details: exampleInvoice.client } })).status()).toBe(403);
+      await page.reload();
+      await page.getByRole("button", { name: "Use saved company" }).click();
+      await page.getByLabel("Saved client").selectOption(savedClient);
+      await expect(page.getByLabel("Company name", { exact: true })).toHaveValue(exampleInvoice.company.name);
+      await expect(page.getByLabel("Phone", { exact: true })).toHaveValue(exampleInvoice.company.phone);
+      await expect(page.getByLabel("Client tax ID")).toHaveValue("UPDATED-CLIENT-ID");
+      await page.locator(".freelancer-contacts").screenshot({ path: testInfo.outputPath(`freelancer-contacts-${testInfo.project.name}.png`), scale: "css" });
+      await page.getByLabel("Invoice number").fill(exampleInvoice.number);
       await page.getByLabel("Description", { exact: true }).fill(exampleInvoice.lines[0].description);
       await page.getByLabel("Quantity", { exact: true }).fill("2");
       await page.getByLabel("Unit price").fill("150.00");
@@ -132,10 +154,32 @@ test.describe("Clerk development flow", () => {
       await expect(page.locator(".freelancer-tax").getByRole("alert")).toContainText("Enter a rate from 0 to 100");
       await page.getByLabel("Rate (%)").fill("20");
       await page.getByRole("button", { name: "Apply to current lines" }).click();
-      await expect(page.getByLabel("Tax %", { exact: true })).toHaveValue("20");
+      await expect(page.getByRole("button", { name: "Tax for line 1: VAT (20%)" })).toBeVisible();
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 60.00");
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 360.00");
-      await page.locator(".freelancer-tax").screenshot({ path: testInfo.outputPath(`freelancer-tax-${testInfo.project.name}.png`), scale: "css" });
+      await page.getByLabel("Tax country").selectOption("IN");
+      const lineTax = page.getByRole("button", { name: /^Tax for line 1:/ });
+      if (isMobile) await lineTax.tap();
+      else await lineTax.press("Enter");
+      await expect(page.getByRole("searchbox", { name: "Search tax rates" })).toBeFocused();
+      await expect(page.getByRole("searchbox", { name: "Search tax rates" })).toBeInViewport({ ratio: 1 });
+      const taxMenu = page.getByRole("dialog", { name: "Choose tax for line 1" });
+      await expect(taxMenu.getByRole("button", { name: "Custom rate" })).toBeInViewport({ ratio: 1 });
+      const taxScreenshot = testInfo.outputPath(`freelancer-line-tax-${testInfo.project.name}.png`);
+      if (isMobile) await page.screenshot({ path: taxScreenshot, scale: "css" });
+      else await taxMenu.screenshot({ path: taxScreenshot, scale: "css" });
+      await page.getByRole("searchbox", { name: "Search tax rates" }).fill("IGST");
+      await expect(taxMenu.getByRole("button", { name: "IGST (18%)" })).toBeVisible();
+      await expect(taxMenu.getByRole("button", { name: "CGST + SGST (18%)" })).toHaveCount(0);
+      await taxMenu.getByRole("button", { name: "IGST (18%)" }).click();
+      await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 54.00");
+      await lineTax.click();
+      await taxMenu.getByRole("button", { name: "Custom rate" }).click();
+      await taxMenu.getByLabel("Custom tax type").selectOption("CGST + SGST");
+      await taxMenu.getByLabel("Custom rate (%)").fill("18");
+      await taxMenu.getByRole("button", { name: "Apply rate" }).click();
+      await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("CGSTUSD 27.00");
+      await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("SGSTUSD 27.00");
       await page.getByText("Branding and authorization", { exact: true }).click();
       await page.getByLabel("Company logo").setInputFiles({
         name: "mark.png", mimeType: "image/png",
@@ -185,11 +229,13 @@ test.describe("Clerk development flow", () => {
         await artifact.saveAs(files[format]);
       }
       const pdf = execFileSync("pdftotext", ["-layout", files.pdf, "-"], { encoding: "utf8", windowsHide: true });
-      expect(pdf).toMatch(/VAT\s+60\.00/);
-      expect(pdf).toContain("360.00");
+      expect(pdf).toMatch(/CGST\s+27\.00/);
+      expect(pdf).toMatch(/SGST\s+27\.00/);
+      expect(pdf).toContain("354.00");
       expect(pdf).not.toMatch(/\bDraft\b/);
       const tex = readFileSync(files.tex, "utf8");
-      expect(tex).toContain("VAT & 60.00");
+      expect(tex).toContain("CGST & 27.00");
+      expect(tex).toContain("SGST & 27.00");
       const source = unzipSync(readFileSync(files.zip));
       expect(strFromU8(source["invoice.tex"])).toBe(tex);
       expect(strFromU8(source["README.txt"])).toContain("XeLaTeX");
@@ -214,6 +260,8 @@ test.describe("Clerk development flow", () => {
         await strangerPage.goto("/freelancer/sign-in");
         await clerk.signIn({ page: strangerPage, emailAddress: strangerEmail });
         await expect(strangerPage).toHaveURL(/\/freelancer\/create\/?$/);
+        const strangerContacts = await strangerContext.request.get(contactsUrl);
+        expect(await strangerContacts.json()).toEqual({ contacts: [] });
         for (const url of Object.values(links)) {
           const forbidden = await strangerContext.request.get(url);
           expect(forbidden.status()).toBe(404);

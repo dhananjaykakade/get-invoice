@@ -12,6 +12,23 @@ test("rounds each line in currency minor units before computing discounts and ta
   assert.equal(calculate(draft).subtotal, 1n);
 });
 
+test("uses the discounted line amount and rounds GST components independently", () => {
+  const line = { ...exampleInvoice.lines[0], quantity: "1", unitPrice: "100.00", tax: "18", discount: "10" };
+  const invoice = invoiceSchema.parse({ ...exampleInvoice, currency: "INR", charges: "0", paid: "0", lines: [
+    { ...line, taxTreatment: "IGST" },
+    { ...line, taxTreatment: "CGST + SGST" },
+    { ...line, taxTreatment: "CGST + UTGST", unitPrice: "0.06", discount: "0" },
+    { ...line, taxTreatment: "VAT", tax: "5" },
+  ] });
+  const totals = visibleTotals(invoice);
+  assert.deepEqual(totals.taxBreakdown, [
+    { label: "IGST", amount: "16.20" }, { label: "CGST", amount: "8.11" },
+    { label: "SGST", amount: "8.10" }, { label: "UTGST", amount: "0.01" }, { label: "VAT", amount: "4.50" },
+  ]);
+  assert.equal(totals.taxes, "36.92");
+  assert.equal(totals.total, "306.98");
+});
+
 test("rejects invalid money precision, exponents, dates, negative and overpaid drafts", () => {
   for (const input of [
     { ...exampleInvoice, currency: "JPY" }, { ...exampleInvoice, dueDate: "2026-11-01" },

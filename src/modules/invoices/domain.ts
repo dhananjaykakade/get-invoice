@@ -15,6 +15,8 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i, "Choose a six-digit hex color.
 const decimal = (digits: number) => z.string().regex(new RegExp(digits ? `^\\d{1,9}(?:\\.\\d{1,${digits}})?$` : "^\\d{1,9}$"), { error: "Enter a nonnegative decimal with the supported precision.", abort: true });
 export const percent = decimal(2).refine((value) => scaled(value, 2) <= 10_000n, "Enter a percentage from 0 to 100.");
 export const invoiceTaxLabels = ["GST", "VAT", "HST", "GST/HST", "Sales tax", "Consumption tax", "Tax"] as const;
+export const lineTaxTreatments = [...invoiceTaxLabels, "IGST", "CGST + SGST", "CGST + UTGST"] as const;
+export type LineTaxTreatment = typeof lineTaxTreatments[number];
 const asset = z.string().max(320_000).regex(/^[A-Za-z0-9+/]*={0,2}$/).optional();
 
 export const settingsSchema = z.strictObject({
@@ -27,6 +29,7 @@ export const clientSchema = z.strictObject({ name: requiredText(160), address: t
 const lineSchema = z.strictObject({
   description: requiredText(420), quantity: decimal(3).refine((value) => scaled(value, 3) > 0n, "Quantity must be greater than zero."),
   unit: text(20), unitPrice: decimal(3), tax: percent, discount: percent,
+  taxTreatment: z.enum(lineTaxTreatments).optional(),
 });
 
 export const invoiceSchema = z.strictObject({
@@ -98,10 +101,26 @@ export function calculate(invoice: Invoice) {
   let subtotal = 0n;
   let discounts = 0n;
   let taxes = 0n;
+  const breakdown = new Map<string, bigint>();
+  const hasTreatments = invoice.lines.some((line) => line.taxTreatment !== undefined);
+  function recordTax(label: string, amount: bigint) {
+    breakdown.set(label, (breakdown.get(label) ?? 0n) + amount);
+  }
   const lines = invoice.lines.map((line) => {
     const gross = halfUp(scaled(line.quantity, 3) * scaled(line.unitPrice, precision), 1_000n);
     const discount = halfUp(gross * scaled(line.discount, 2), 10_000n);
-    const tax = halfUp((gross - discount) * scaled(line.tax, 2), 10_000n);
+    const taxBase = (gross - discount) * scaled(line.tax, 2);
+    const treatment = line.taxTreatment;
+    let tax: bigint;
+    if (treatment === "CGST + SGST" || treatment === "CGST + UTGST") {
+      const component = halfUp(taxBase, 20_000n);
+      recordTax("CGST", component);
+      recordTax(treatment === "CGST + SGST" ? "SGST" : "UTGST", component);
+      tax = component * 2n;
+    } else {
+      tax = halfUp(taxBase, 10_000n);
+      if (hasTreatments && (tax > 0n || treatment)) recordTax(treatment ?? invoice.taxLabel ?? "Tax", tax);
+    }
     subtotal += gross;
     discounts += discount;
     taxes += tax;
@@ -110,7 +129,7 @@ export function calculate(invoice: Invoice) {
   const charges = scaled(invoice.charges, precision);
   const paid = scaled(invoice.paid, precision);
   const total = subtotal - discounts + taxes + charges;
-  return { lines, subtotal, discounts, taxes, charges, paid, total, balance: total - paid };
+  return { lines, subtotal, discounts, taxes, charges, paid, total, balance: total - paid, breakdown };
 }
 
 export function money(value: bigint, currency: Currency, grouping = true) {
@@ -129,6 +148,7 @@ export function visibleTotals(invoice: Invoice) {
     taxes: money(calculation.taxes, invoice.currency), charges: money(calculation.charges, invoice.currency),
     total: money(calculation.total, invoice.currency), paid: money(calculation.paid, invoice.currency),
     balance: money(calculation.balance, invoice.currency),
+    ...(calculation.breakdown.size > 0 && { taxBreakdown: Array.from(calculation.breakdown, ([label, value]) => ({ label, amount: money(value, invoice.currency) })) }),
   };
 }
 

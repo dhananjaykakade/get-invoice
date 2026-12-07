@@ -15,10 +15,11 @@ export function invoiceGenerationSchema(presentation: InvoicePresentation) {
   return invoiceSchema.transform((invoice) => {
     const layout = invoice.settings.layout;
     const draftRevision = layout === "ledger" || layout === "letterhead" ? "xelatex-2" : "xelatex-3";
+    const finishedRevision = invoice.lines.some((line) => line.taxTreatment) ? "xelatex-6" : invoice.taxLabel ? "xelatex-5" : "xelatex-4";
     return freezeTree({
       invoice,
       presentation,
-      rendererRevision: presentation === "agency-draft" ? draftRevision : invoice.taxLabel ? "xelatex-5" : "xelatex-4",
+      rendererRevision: presentation === "agency-draft" ? draftRevision : finishedRevision,
       totals: visibleTotals(invoice),
     });
   }).brand<"InvoiceGenerationSnapshot">();

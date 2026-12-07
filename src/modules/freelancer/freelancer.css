@@ -54,6 +54,17 @@
 .freelancer-tax select { min-width: 0; width: 100%; }
 .freelancer-tax .designer-field > input { min-height: var(--control-height); min-width: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; }
 .freelancer-tax-action { align-self: end; justify-items: start; }
+.freelancer-contacts { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+.freelancer-contact-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
+.freelancer-contact-actions .rt-Button, .freelancer-line-tax .rt-Button, .freelancer-tax-popover .rt-Button { border-radius: var(--radius); }
+.freelancer-contact-actions label { flex: 1 1 160px; }
+.freelancer-contact-actions select, .freelancer-tax-popover select { min-width: 0; width: 100%; }
+.freelancer-contacts-skeleton { height: var(--control-height); }
+.freelancer-line-tax .rt-Button { justify-content: space-between; min-height: var(--control-height); }
+.freelancer-tax-popover { display: flex; flex-direction: column; gap: var(--space-3); width: min(320px, var(--radix-popover-content-available-width)); max-height: var(--radix-popover-content-available-height); overflow-y: auto; }
+.freelancer-tax-popover > :not(.freelancer-tax-options) { flex-shrink: 0; }
+.freelancer-tax-options { display: grid; gap: var(--space-1); min-height: 0; max-height: min(216px, 32dvh); overflow-y: auto; scrollbar-gutter: stable; padding: var(--space-2); }
+.freelancer-tax-popover .rt-Button { justify-content: start; min-height: var(--control-height); }
 .freelancer-downloads { display: grid; justify-items: start; gap: var(--space-3); }
 .freelancer-downloads .designer-muted { margin: 0; }
 .freelancer-download-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

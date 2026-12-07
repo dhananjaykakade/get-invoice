@@ -22,3 +22,5 @@ Radix Themes `3.3.0` provides buttons, inputs, callouts, spinners, badges and ta
 The freelancer invoice worksheet uses Astryx `TextInput`, `TextArea` and `Button` with the Neutral theme and precompiled CSS. Scope the integration to the editor route and use the project’s paper, ink, teal and focus tokens. The shared invoice field groups continue to use the existing agency controls by default. [FEATURE-016 plan](plans/FEATURE-016.md)
 
 The first-invoice flow uses a collapsible tax calculator inside the line-item section. Selecting a country suggests a rate when available. Applying the rate is a separate action. The document preview carries the download controls and a visible message when edits make the preview stale. [FEATURE-018 plan](plans/FEATURE-018.md)
+
+The freelancer worksheet keeps saved contact actions with company and client details. Each line has a searchable tax popover with a custom rate action. The filtered tax choices inherit the country from the existing calculator. [FEATURE-019 plan](plans/FEATURE-019.md)

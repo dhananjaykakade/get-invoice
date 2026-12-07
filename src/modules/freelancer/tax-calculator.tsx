@@ -7,8 +7,7 @@ import { taxCountries, taxReference } from "./tax-references";
 
 type TaxLabel = NonNullable<Invoice["taxLabel"]>;
 
-export function TaxCalculator({ apply }: { apply: (label: TaxLabel, rate: string) => void }) {
-  const [country, setCountry] = useState("");
+export function TaxCalculator({ country, setCountry, apply }: { country: string; setCountry: (value: string) => void; apply: (label: TaxLabel, rate: string) => void }) {
   const [label, setLabel] = useState<TaxLabel>("Tax");
   const [rate, setRate] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -46,7 +45,8 @@ export function TaxCalculator({ apply }: { apply: (label: TaxLabel, rate: string
   return <details className="freelancer-tax">
     <summary>Calculate GST, VAT or sales tax</summary>
     <div className="designer-fields">
-      <p className="designer-muted">Select the country where tax applies. Confirm the rate for your sale, then apply it or edit each line individually.</p>
+      <p className="designer-muted">Select the country where tax applies to see reference rates in each line’s tax menu. Use the controls below to apply one rate to all lines.</p>
+      {country === "IN" && <p className="designer-muted">Choose IGST for an interstate supply or the applicable central and state or union territory split for an intrastate supply.</p>}
       <div className="designer-pair">
         <label className="designer-field">Tax country
           <select value={country} onChange={(event) => selectCountry(event.target.value)}>

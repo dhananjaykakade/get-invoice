@@ -99,6 +99,8 @@ The shared field groups provide display-only examples and descriptions to the fr
 
 The tax calculator uses country reference rates to fill editable line percentages on explicit user action. Every output uses the same post-discount, minor-unit calculation from the normalized invoice. The country selector supplies guidance. The input snapshot carries the selected tax label and actual line percentages.
 
+Freelancers can copy private saved contacts into the worksheet. Copies are embedded in each invoice rather than resolved at render or download time. A line may select its tax treatment in the shared snapshot. The engine calculates and groups any split GST components before rendering finished output.
+
 Use Server Components for agency views and Client Components only for interactions such as file selection and review. Route Handlers verify identity, authorize the agency and action, validate input and invoke a feature service. Keep repository access in server-only modules. A shared error adapter will map domain errors to stable JSON codes with a request ID. Use structured logs at request boundaries. Keep errors actionable without logging invoice or timesheet contents.
 
 ## Identity and data model

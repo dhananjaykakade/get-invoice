@@ -12,6 +12,8 @@ import { useRef, useState, type ComponentProps, type FormEvent } from "react";
 import { Field, InvoiceFields } from "../invoices/editor-fields";
 import { invoiceSchema, newInvoice, visibleTotals, type Invoice } from "../invoices/domain";
 import { TaxCalculator } from "./tax-calculator";
+import { LineTaxPicker } from "./line-tax-picker";
+import { SavedContacts } from "./saved-contacts";
 
 type InvoicePreview = { pages: number; images: string[]; input: Invoice };
 
@@ -39,6 +41,7 @@ function FreelancerField(props: ComponentProps<typeof Field>) {
 
 export function FreelancerEditor({ today }: { today: string }) {
   const [invoice, setInvoice] = useState(() => newInvoice(today));
+  const [taxCountry, setTaxCountry] = useState("");
   const [preview, setPreview] = useState<InvoicePreview | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState("");
@@ -140,9 +143,14 @@ export function FreelancerEditor({ today }: { today: string }) {
         </div>
         {error && <Callout.Root className="freelancer-editor-error" color="red" role="alert"><Callout.Text>{error}</Callout.Text></Callout.Root>}
         <InvoiceFields invoice={invoice} update={update} fail={setError} totals={totals?.lines} Input={FreelancerField}
-          taxControls={<TaxCalculator apply={(taxLabel, tax) => update((current) => ({
-            taxLabel, lines: current.lines.map((line) => ({ ...line, tax })),
-          }))} />} />
+          contactControls={<SavedContacts invoice={invoice} update={update} />}
+          taxControls={<TaxCalculator country={taxCountry} setCountry={setTaxCountry} apply={(taxLabel, tax) => update((current) => ({
+            taxLabel, lines: current.lines.map((line) => ({ ...line, tax, taxTreatment: undefined })),
+          }))} />}
+          lineTaxControl={(index) => <LineTaxPicker country={taxCountry} line={index + 1} value={invoice.lines[index]} label={invoice.taxLabel}
+            change={(selection) => update((current) => ({
+              lines: current.lines.map((line, i) => i === index ? { ...line, ...selection } : line),
+            }))} />} />
       </form>
 
       <div className="designer-document freelancer-document">
@@ -189,7 +197,8 @@ export function FreelancerEditor({ today }: { today: string }) {
           <h2 id="freelancer-totals">Invoice totals</h2>
           <dl>
             <div><dt>Subtotal</dt><dd>{totals ? `${invoice.currency} ${totals.subtotal}` : "—"}</dd></div>
-            <div><dt>{invoice.taxLabel ?? "Tax"}</dt><dd>{totals ? `${invoice.currency} ${totals.taxes}` : "—"}</dd></div>
+            {totals?.taxBreakdown?.map(({ label, amount }) => <div key={label}><dt>{label}</dt><dd>{invoice.currency} {amount}</dd></div>)}
+            {!totals?.taxBreakdown && <div><dt>{invoice.taxLabel ?? "Tax"}</dt><dd>{totals ? `${invoice.currency} ${totals.taxes}` : "—"}</dd></div>}
             <div><dt>Grand total</dt><dd>{totals ? `${invoice.currency} ${totals.total}` : "—"}</dd></div>
             <div><dt>Balance due</dt><dd>{totals ? `${invoice.currency} ${totals.balance}` : "—"}</dd></div>
           </dl>

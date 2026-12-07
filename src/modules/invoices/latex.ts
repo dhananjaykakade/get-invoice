@@ -38,10 +38,13 @@ export function invoiceLatex(invoice: Invoice, totals: ReturnType<typeof visible
     .filter(([label, value]) => value && (layout !== "statement" || label !== "Due date"))
     .map(([label, value]) => `\\textbf{${label}}: ${e(value)}\\par`).join("\n");
   const taxLabel = !isDraft && invoice.taxLabel ? invoice.taxLabel : "Taxes";
-  const summary = [["Subtotal", totals.subtotal], ["Discounts", totals.discounts], [taxLabel, totals.taxes], ["Additional charges", totals.charges], ["Grand total", totals.total], ["Amount paid", totals.paid], ["Outstanding balance", totals.balance]]
+  const taxRows = !isDraft && totals.taxBreakdown ? totals.taxBreakdown.map(({ label, amount }) => [e(label), amount]) : [[taxLabel, totals.taxes]];
+  const summary = [["Subtotal", totals.subtotal], ["Discounts", totals.discounts], ...taxRows, ["Additional charges", totals.charges], ["Grand total", totals.total], ["Amount paid", totals.paid], ["Outstanding balance", totals.balance]]
     .map(([label, value]) => `${label}${label === "Outstanding balance" ? " (" + invoice.currency + ")" : ""} & ${e(value)} \\\\`).join("\n");
-  const lines = invoice.lines.map((line, index) =>
-    `${e(line.description)} & ${e(line.quantity)} ${line.unit ? e(line.unit) : ""} & ${e(money(scaled(line.unitPrice, currencies[invoice.currency]), invoice.currency))} & ${e(line.discount)}\\% & ${e(line.tax)}\\% & ${e(totals.lines[index])} \\\\`).join("\n");
+  const lines = invoice.lines.map((line, index) => {
+    const treatment = !isDraft && line.taxTreatment ? `\\newline{}${e(line.taxTreatment)}` : "";
+    return `${e(line.description)}${treatment} & ${e(line.quantity)} ${line.unit ? e(line.unit) : ""} & ${e(money(scaled(line.unitPrice, currencies[invoice.currency]), invoice.currency))} & ${e(line.discount)}\\% & ${e(line.tax)}\\% & ${e(totals.lines[index])} \\\\`;
+  }).join("\n");
   const sections = [["Payment instructions", invoice.payment], ["Bank details", invoice.bank], ["Notes", invoice.footer], ["Terms and conditions", invoice.conditions]]
     .filter(([, value]) => value).map(([label, value]) => `\\section*{${label}}\n${e(value)}\\par`).join("\n");
   const logo = invoice.assets.logo ? String.raw`\includegraphics[width=37mm,height=15mm,keepaspectratio]{logo.png}\par\smallskip` : "";

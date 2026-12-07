@@ -35,10 +35,12 @@ export function Section({ id, title, expanded, children }: { id?: string; title:
   </details>;
 }
 
-export function InvoiceFields({ invoice, update, fail, totals, children, taxControls, Input = Field }: {
+export function InvoiceFields({ invoice, update, fail, totals, children, contactControls, taxControls, lineTaxControl, Input = Field }: {
   invoice: Invoice; update: (patch: Partial<Invoice> | ((current: Invoice) => Partial<Invoice>)) => void; fail: (message: string) => void; totals?: string[]; children?: ReactNode;
   Input?: ComponentType<ComponentProps<typeof Field>>;
+  contactControls?: ReactNode;
   taxControls?: ReactNode;
+  lineTaxControl?: (index: number) => ReactNode;
 }) {
   const layoutHint = useId();
   function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: Pick<FieldProps, "type" | "multiline" | "numeric" | "example" | "hint">) {
@@ -92,6 +94,7 @@ export function InvoiceFields({ invoice, update, fail, totals, children, taxCont
       </div>
     </Section>
     <Section id="invoice-parties" title="Company and client" expanded>
+      {contactControls}
       <Input label="Company name" example="Northline Studio" hint="Use your own name if you bill as an individual." value={invoice.company.name} change={(name) => update({ company: { ...invoice.company, name } })} />
       <Input label="Business address" example="12 Market Lane, Apt 4, Portland, OR 97201" value={invoice.company.address} multiline change={(address) => update({ company: { ...invoice.company, address } })} />
       <div className="designer-pair">
@@ -113,8 +116,9 @@ export function InvoiceFields({ invoice, update, fail, totals, children, taxCont
         <legend>Line {index + 1}</legend>
         <Input label="Description" example="Homepage design and two rounds of revisions" value={line.description} multiline change={(value) => patchLine(index, "description", value)} />
         <div className="designer-pair">
-          {([ ["quantity", "Quantity"], ["unit", "Unit", "What you bill by, such as hour or project."], ["unitPrice", "Unit price", "Your rate for one unit, before any tax or discount."], ["discount", "Discount %"], ["tax", "Tax %"] ] as const).map(([key, label, hint]) =>
+          {([ ["quantity", "Quantity"], ["unit", "Unit", "What you bill by, such as hour or project."], ["unitPrice", "Unit price", "Your rate for one unit, before any tax or discount."], ["discount", "Discount %"] ] as const).map(([key, label, hint]) =>
             <Input key={key} label={label} hint={hint} numeric={key !== "unit"} value={line[key]} change={(value) => patchLine(index, key, value)} />)}
+          {lineTaxControl ? lineTaxControl(index) : <Input label="Tax %" numeric value={line.tax} change={(value) => patchLine(index, "tax", value)} />}
           <div className="designer-line-total"><span>Line total</span><strong>{totals?.[index] ? `${invoice.currency} ${totals[index]}` : "—"}</strong></div>
         </div>
         {invoice.lines.length > 1 && <Button type="button" variant="ghost" color="red" onClick={() => update({ lines: invoice.lines.filter((_, i) => i !== index) })}>Remove line {index + 1}</Button>}
