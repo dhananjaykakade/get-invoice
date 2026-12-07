@@ -23,10 +23,11 @@ const previewMessages: Record<string, string> = {
 };
 
 function FreelancerField(props: ComponentProps<typeof Field>) {
-  const { label, value, change, multiline, type, numeric } = props;
-  if (type === "date") return <Field {...props} />;
-  if (multiline) return <TextArea label={label} value={value} onChange={change} rows={2} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-textarea" />;
-  return <TextInput label={label} value={value} onChange={change} type={type} inputMode={numeric ? "decimal" : undefined} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-input" />;
+  const { label, value, change, multiline, type, numeric, example, hint } = props;
+  if (type === "date") return <Field {...props} description={hint} />;
+  const placeholder = example ? `e.g. ${example}` : undefined;
+  if (multiline) return <TextArea label={label} value={value} onChange={change} placeholder={placeholder} description={hint} rows={2} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-textarea" />;
+  return <TextInput label={label} value={value} onChange={change} placeholder={placeholder} description={hint} type={type} inputMode={numeric ? "decimal" : undefined} size="lg" containerClassName="freelancer-field" controlClassName="freelancer-input" />;
 }
 
 export function FreelancerEditor({ today }: { today: string }) {

@@ -68,12 +68,22 @@ test.describe("Clerk development flow", () => {
       await expect(page).toHaveURL(/\/freelancer\/create\/?$/, { timeout: 20_000 });
       await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "Invoice preview" })).toContainText("Enter your invoice details");
+      await expect(page.getByLabel("Invoice number")).toHaveAttribute("placeholder", "e.g. INV-001");
+      await expect(page.getByLabel("Invoice number")).toHaveValue("");
+      await expect(page.getByLabel("Due date")).toHaveAccessibleDescription("The last day your client can pay on time.");
       await page.screenshot({ path: testInfo.outputPath(`freelancer-empty-${testInfo.project.name}.png`), scale: "css" });
+      if (isMobile) {
+        await page.locator("#invoice-details").screenshot({ path: testInfo.outputPath("freelancer-details-mobile.png"), scale: "css" });
+      }
       const sections = page.getByRole("navigation", { name: "Invoice sections" });
       const company = sections.getByRole("link", { name: "Company and client" });
       if (isMobile) await company.tap();
       else await company.press("Enter");
       await expect(page).toHaveURL(/#invoice-parties$/);
+      await expect(page.getByLabel("Company name", { exact: true })).toHaveAccessibleDescription("Use your own name if you bill as an individual.");
+      await expect(page.getByLabel("Company email")).toHaveAttribute("placeholder", "e.g. hello@northline.example");
+      await expect(page.getByLabel("Company email")).toHaveValue("");
+      await expect(page.getByLabel("Description", { exact: true })).toHaveAttribute("placeholder", "e.g. Homepage design and two rounds of revisions");
       await expect(page.getByText("Set up your agency", { exact: true })).toHaveCount(0);
       expect((await page.request.get("/api/invoices/agencies")).status()).toBe(401);
 
@@ -96,7 +106,10 @@ test.describe("Clerk development flow", () => {
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("USD 300.00");
 
       await page.route(`**${previewUrl}`, (route) => route.fulfill({ status: 503, json: { error: { code: "RENDER_UNAVAILABLE" } } }), { times: 1 });
+      const previewRequest = page.waitForRequest((request) => request.url().endsWith(previewUrl) && request.method() === "POST");
       await preview.click();
+      const submitted = (await previewRequest).postDataJSON().invoice;
+      expect(submitted).toMatchObject({ company: { email: "", address: "" }, client: { email: "", address: "" }, period: "", purchaseOrder: "", terms: "" });
       await expect(editorAlert).toContainText("The preview is temporarily unavailable");
       await expect(page.getByLabel("Invoice number")).toHaveValue(exampleInvoice.number);
       await preview.click();

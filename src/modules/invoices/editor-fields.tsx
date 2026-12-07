@@ -12,14 +12,19 @@ const layoutOptions = {
   classic: { label: "Classic", description: "Centered title with sender and client addresses side by side." },
 } satisfies Record<Invoice["settings"]["layout"], { label: string; description: string }>;
 
-export function Field({ label, value, change, type = "text", numeric = false, multiline = false }: {
+type FieldProps = {
   label: string; value: string; change: (value: string) => void; type?: "text" | "date" | "email"; numeric?: boolean; multiline?: boolean;
-}) {
+  example?: string; hint?: string; description?: string;
+};
+
+export function Field({ label, value, change, type = "text", numeric = false, multiline = false, description }: FieldProps) {
   const id = useId();
+  const descriptionId = description ? `${id}-description` : undefined;
   return <div className="designer-field">
     <label htmlFor={id}>{label}</label>
-    {multiline ? <TextArea id={id} value={value} rows={3} onChange={(e) => change(e.target.value)} /> :
-      <TextField.Root id={id} value={value} type={type} inputMode={numeric ? "decimal" : undefined} onChange={(e) => change(e.target.value)} />}
+    {multiline ? <TextArea id={id} aria-describedby={descriptionId} value={value} rows={3} onChange={(e) => change(e.target.value)} /> :
+      <TextField.Root id={id} aria-describedby={descriptionId} value={value} type={type} inputMode={numeric ? "decimal" : undefined} onChange={(e) => change(e.target.value)} />}
+    {description && <span className="designer-muted" id={descriptionId}>{description}</span>}
   </div>;
 }
 
@@ -35,7 +40,7 @@ export function InvoiceFields({ invoice, update, fail, totals, children, Input =
   Input?: ComponentType<ComponentProps<typeof Field>>;
 }) {
   const layoutHint = useId();
-  function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: { type?: "date"; multiline?: boolean; numeric?: boolean }) {
+  function field(key: keyof Pick<Invoice, "number" | "invoiceDate" | "dueDate" | "period" | "purchaseOrder" | "terms" | "charges" | "paid" | "payment" | "bank" | "footer" | "conditions" | "signatory" | "approvedHours">, label: string, options?: Pick<FieldProps, "type" | "multiline" | "numeric" | "example" | "hint">) {
     return <Input label={label} value={invoice[key]} change={(value) => update({ [key]: value })} {...options} />;
   }
 
@@ -64,17 +69,17 @@ export function InvoiceFields({ invoice, update, fail, totals, children, Input =
   return <>
     <Section id="invoice-details" title="Invoice details" expanded>
       <div className="designer-pair designer-invoice-fields">
-        {field("number", "Invoice number")}
+        {field("number", "Invoice number", { example: "INV-001" })}
         <label className="designer-field">Currency
           <select value={invoice.currency} onChange={(e) => update({ currency: e.target.value as Invoice["currency"] })}>
             {Object.keys(currencies).map((currency) => <option key={currency}>{currency}</option>)}
           </select>
         </label>
-        {field("invoiceDate", "Invoice date", { type: "date" })}
-        {field("dueDate", "Due date", { type: "date" })}
-        {field("period", "Billing period")}
-        {field("purchaseOrder", "Purchase order")}
-        {field("terms", "Payment terms")}
+        {field("invoiceDate", "Invoice date", { type: "date", hint: "The date you issue the invoice." })}
+        {field("dueDate", "Due date", { type: "date", hint: "The last day your client can pay on time." })}
+        {field("period", "Billing period", { example: "1–31 January" })}
+        {field("purchaseOrder", "Purchase order", { example: "PO-1042", hint: "Use the reference your client gave you, if any." })}
+        {field("terms", "Payment terms", { example: "Payment due within 30 days" })}
         <div>
           <label className="designer-field">Invoice layout
             <select aria-describedby={layoutHint} value={invoice.settings.layout} onChange={(e) => update({ settings: { ...invoice.settings, layout: e.target.value as Invoice["settings"]["layout"] } })}>
@@ -86,35 +91,36 @@ export function InvoiceFields({ invoice, update, fail, totals, children, Input =
       </div>
     </Section>
     <Section id="invoice-parties" title="Company and client" expanded>
-      <Input label="Company name" value={invoice.company.name} change={(name) => update({ company: { ...invoice.company, name } })} />
-      <Input label="Business address" value={invoice.company.address} multiline change={(address) => update({ company: { ...invoice.company, address } })} />
+      <Input label="Company name" example="Northline Studio" hint="Use your own name if you bill as an individual." value={invoice.company.name} change={(name) => update({ company: { ...invoice.company, name } })} />
+      <Input label="Business address" example="12 Market Lane, Apt 4, Portland, OR 97201" value={invoice.company.address} multiline change={(address) => update({ company: { ...invoice.company, address } })} />
       <div className="designer-pair">
-        {([ ["email", "Company email"], ["phone", "Phone"], ["website", "Website"], ["taxId", "Company tax ID"] ] as const).map(([key, label]) =>
-          <Input key={key} label={label} value={invoice.company[key]} change={(value) => update({ company: { ...invoice.company, [key]: value } })} />)}
+        {([ ["email", "Company email", "hello@northline.example"], ["phone", "Phone", "+1 202-555-0142"], ["website", "Website", "northline.example"] ] as const).map(([key, label, example]) =>
+          <Input key={key} label={label} example={example} value={invoice.company[key]} change={(value) => update({ company: { ...invoice.company, [key]: value } })} />)}
+        <Input label="Company tax ID" hint="Your tax registration number, if applicable." value={invoice.company.taxId} change={(value) => update({ company: { ...invoice.company, taxId: value } })} />
       </div>
       {children}
-      <Input label="Client name" value={invoice.client.name} change={(name) => update({ client: { ...invoice.client, name } })} />
-      <Input label="Billing address" value={invoice.client.address} multiline change={(address) => update({ client: { ...invoice.client, address } })} />
+      <Input label="Client name" example="Meridian Design" value={invoice.client.name} change={(name) => update({ client: { ...invoice.client, name } })} />
+      <Input label="Billing address" example="45 River Road, Suite 200, Portland, OR 97204" value={invoice.client.address} multiline change={(address) => update({ client: { ...invoice.client, address } })} />
       <div className="designer-pair">
-        <Input label="Client email" value={invoice.client.email} change={(email) => update({ client: { ...invoice.client, email } })} />
-        <Input label="Client tax ID" value={invoice.client.taxId} change={(taxId) => update({ client: { ...invoice.client, taxId } })} />
+        <Input label="Client email" example="accounts@meridian.example" value={invoice.client.email} change={(email) => update({ client: { ...invoice.client, email } })} />
+        <Input label="Client tax ID" hint="Your client's tax registration number, if required." value={invoice.client.taxId} change={(taxId) => update({ client: { ...invoice.client, taxId } })} />
       </div>
     </Section>
     <Section id="invoice-items" title="Line items and tax" expanded>
       {invoice.lines.map((line, index) => <fieldset className="designer-line" key={index}>
         <legend>Line {index + 1}</legend>
-        <Input label="Description" value={line.description} multiline change={(value) => patchLine(index, "description", value)} />
+        <Input label="Description" example="Homepage design and two rounds of revisions" value={line.description} multiline change={(value) => patchLine(index, "description", value)} />
         <div className="designer-pair">
-          {([ ["quantity", "Quantity"], ["unit", "Unit"], ["unitPrice", "Unit price"], ["discount", "Discount %"], ["tax", "Tax %"] ] as const).map(([key, label]) =>
-            <Input key={key} label={label} numeric={key !== "unit"} value={line[key]} change={(value) => patchLine(index, key, value)} />)}
+          {([ ["quantity", "Quantity"], ["unit", "Unit", "What you bill by, such as hour or project."], ["unitPrice", "Unit price", "Your rate for one unit, before any tax or discount."], ["discount", "Discount %"], ["tax", "Tax %"] ] as const).map(([key, label, hint]) =>
+            <Input key={key} label={label} hint={hint} numeric={key !== "unit"} value={line[key]} change={(value) => patchLine(index, key, value)} />)}
           <div className="designer-line-total"><span>Line total</span><strong>{totals?.[index] ? `${invoice.currency} ${totals[index]}` : "—"}</strong></div>
         </div>
         {invoice.lines.length > 1 && <Button type="button" variant="ghost" color="red" onClick={() => update({ lines: invoice.lines.filter((_, i) => i !== index) })}>Remove line {index + 1}</Button>}
       </fieldset>)}
       <Button type="button" variant="outline" disabled={invoice.lines.length >= maxLines} onClick={() => update({ lines: [...invoice.lines, emptyLine] })}>Add line item</Button>
       <div className="designer-pair">
-        {field("charges", "Additional charges", { numeric: true })}
-        {field("paid", "Amount paid", { numeric: true })}
+        {field("charges", "Additional charges", { numeric: true, hint: "Extra fees such as shipping." })}
+        {field("paid", "Amount paid", { numeric: true, hint: "Money you have already received, such as a deposit." })}
       </div>
     </Section>
     <Section title="Branding and authorization">
@@ -131,13 +137,13 @@ export function InvoiceFields({ invoice, update, fail, totals, children, Input =
         <label className="designer-field">{label}<input type="file" accept="image/png,image/jpeg" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void upload(key, file).catch(() => fail("The image could not be read.")); }} /></label>
         {invoice.assets[key] && <Button type="button" variant="outline" color="gray" onClick={() => update({ assets: { ...invoice.assets, [key]: undefined } })}>Remove {label.toLowerCase()}</Button>}
       </div>)}
-      {field("signatory", "Authorized signatory")}
+      {field("signatory", "Authorized signatory", { example: "Alex Rivera" })}
     </Section>
     <Section title="Payment and footer">
-      {field("payment", "Payment instructions", { multiline: true })}
-      {field("bank", "Bank account information", { multiline: true })}
-      {field("footer", "Footer notes", { multiline: true })}
-      {field("conditions", "Terms and conditions", { multiline: true })}
+      {field("payment", "Payment instructions", { multiline: true, example: "Pay by bank transfer. Use the invoice number as the reference." })}
+      {field("bank", "Bank account information", { multiline: true, hint: "Provide the account holder, bank name and transfer details needed for payment." })}
+      {field("footer", "Footer notes", { multiline: true, example: "Thank you for working with us." })}
+      {field("conditions", "Terms and conditions", { multiline: true, example: "The project fee includes two revision rounds." })}
     </Section>
   </>;
 }
