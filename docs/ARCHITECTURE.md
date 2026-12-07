@@ -87,7 +87,7 @@ The finished invoice service publishes the validated snapshot, PDF, TeX and sour
 
 ## Implemented freelancer onboarding
 
-The home page leads to the freelancer editor. A signed-out visitor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
+The public home page shows an interactive synthetic invoice and links to the freelancer editor and agency sign-in. It can render without authentication or database access. A signed-out visitor who opens the freelancer editor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
 
 Clerk owns the freelancer identity. The preview flow keeps input in the editor and does not create an agency or a stored invoice version. Supabase still owns agency email-code sessions, memberships and draft downloads. A Clerk session alone cannot access the agency workspace. Saving finalized freelancer documents requires linking verified Clerk identities to private artifact ownership in the first-invoice slice. [FEATURE-014 plan](plans/FEATURE-014.md)
 

@@ -18,7 +18,7 @@ async function clerkApi(path, { method, body }) {
 }
 
 test("signed-out freelancer navigation keeps the agency sign-in separate", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/freelancer/create");
   await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
   await expect(page.getByRole("heading", { name: "Create your first invoice" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toHaveCount(0);

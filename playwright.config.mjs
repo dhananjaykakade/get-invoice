@@ -6,7 +6,7 @@ const origin = "http://localhost:3003";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: ["auth.browser.spec.mjs", "invoice-designer.browser.spec.mjs", "freelancer.browser.spec.mjs"],
+  testMatch: ["auth.browser.spec.mjs", "invoice-designer.browser.spec.mjs", "freelancer.browser.spec.mjs", "landing.browser.spec.mjs"],
   outputDir: "test-results/auth",
   workers: 1,
   use: { baseURL: origin, trace: "retain-on-failure" },
