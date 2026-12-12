@@ -136,7 +136,7 @@ Start this phase after DEP-03. Define the versioned API contract before wiring i
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DEP-02 | Verify and launch the freelancer web app | P0 | IN PROGRESS | INF-02, SEC-04, WEB-12, WEB-13, WEB-14, PRO-02, PRO-03, WEB-15 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history, payment status and private downloads. Verify the agency sign-in hold, configured reminder sender and relay, monitoring, restore and rollback before release. [FEATURE-024 plan](docs/plans/FEATURE-024.md) |
+| DEP-02 | Verify and launch the freelancer web app | P0 | IN PROGRESS | INF-02, SEC-04, WEB-12, WEB-13, WEB-14, PRO-02, PRO-03, WEB-15 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history, payment status and private downloads. Verify the agency sign-in hold, configured reminder sender and relay, monitoring, restore and rollback before release. [Local evidence and remaining checks](docs/reports/FEATURE-024-REPORT.md) |
 | DEP-03 | Review adoption and approve the API phase | P0 | NOT STARTED | DEP-02 | Review real usage and feedback from initial web users. Record the founder's decision to begin the hosted API phase. |
 | DEP-01 | Verify the hosted API for release | P1 | NOT STARTED | DEP-03, SEC-03, COST-01, DEV-06 | Staging passes hosted API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
 
