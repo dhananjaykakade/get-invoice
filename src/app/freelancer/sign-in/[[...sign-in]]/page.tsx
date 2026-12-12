@@ -38,6 +38,6 @@ export default async function FreelancerSignIn() {
         }}
       /> : <p className="notice notice-error" role="alert">Google sign-in is unavailable. If you run this app, configure its Clerk development keys and restart it.</p>}
     </div>
-    <Link className="freelancer-secondary" href="/sign-in">Sign in to an agency workspace</Link>
+    <Link className="freelancer-secondary" href="/sign-in">Agency workspace</Link>
   </main>;
 }

@@ -20,7 +20,7 @@ export default function Home() {
         <Link href="/" className="brand"><FileTextIcon className="brand-mark" aria-hidden="true" /> Get Invoice</Link>
         <nav className="landing-nav" aria-label="Main navigation">
           <a href="#how-it-works" className="landing-nav-how">How it works</a>
-          <Link href="/sign-in">Agency sign-in</Link>
+          <Link href="/sign-in">Agency workspace</Link>
         </nav>
       </div>
     </header>
@@ -57,7 +57,7 @@ export default function Home() {
 
     <footer className="landing-container landing-footer">
       <Link href="/" className="brand"><FileTextIcon className="brand-mark" aria-hidden="true" /> Get Invoice</Link>
-      <Link href="/sign-in">Agency sign-in</Link>
+      <Link href="/sign-in">Agency workspace</Link>
     </footer>
   </div>;
 }

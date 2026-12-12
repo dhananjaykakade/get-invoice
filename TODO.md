@@ -23,6 +23,7 @@ Continue with approved freelancer features and verify the web release under DEP-
 | WEB-14 | Find and re-download saved freelancer invoices | P1 | COMPLETED | WEB-07 | Find saved invoices by number or client. Download original artifacts on desktop and mobile with Clerk ownership checks. [FEATURE-020](docs/reports/FEATURE-020-REPORT.md) |
 | PRO-02 | Track invoice payments | P1 | COMPLETED | WEB-14 | Mark invoices paid or correct the status, filter unpaid and overdue invoices, and preserve an audit trail. [FEATURE-021](docs/reports/FEATURE-021-REPORT.md) |
 | PRO-03 | Send on-demand payment reminders | P1 | COMPLETED | PRO-02 | Review and confirm an email to the saved client on an eligible invoice. Prevent duplicate sends and record the outcome. [FEATURE-022](docs/reports/FEATURE-022-REPORT.md) |
+| WEB-15 | Hold agency sign-in for the freelancer launch | P1 | IN PROGRESS | AUTH-05, WEB-08 | Explain availability at the agency sign-in URL. Close new agency email-code sign-in by default while keeping a private opt-in and the freelancer entry. |
 
 ## Hosted API and developer tools
 
@@ -135,7 +136,7 @@ Start this phase after DEP-03. Define the versioned API contract before wiring i
 
 | ID | Description | Priority | Status | Dependencies | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- |
-| DEP-02 | Verify and launch the freelancer web app | P0 | NOT STARTED | INF-02, SEC-04, WEB-12, WEB-13, WEB-14, PRO-02, PRO-03 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history, payment status and private downloads. Verify the configured reminder sender and relay, monitoring, restore and rollback before release. |
+| DEP-02 | Verify and launch the freelancer web app | P0 | NOT STARTED | INF-02, SEC-04, WEB-12, WEB-13, WEB-14, PRO-02, PRO-03, WEB-15 | Approved web features pass staging smoke tests for Google sign-in, saved contacts, invoice generation, history, payment status and private downloads. Verify the agency sign-in hold, configured reminder sender and relay, monitoring, restore and rollback before release. |
 | DEP-03 | Review adoption and approve the API phase | P0 | NOT STARTED | DEP-02 | Review real usage and feedback from initial web users. Record the founder's decision to begin the hosted API phase. |
 | DEP-01 | Verify the hosted API for release | P1 | NOT STARTED | DEP-03, SEC-03, COST-01, DEV-06 | Staging passes hosted API smoke tests, restore and rollback checks. Monitoring, published limits and free, watermark-free downloads are verified. |
 

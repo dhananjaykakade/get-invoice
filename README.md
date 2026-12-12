@@ -2,7 +2,7 @@
 
 Get Invoice launches with a free, watermark-free invoice editor for freelancers. The editor produces PDF and editable LaTeX from one generation engine. The hosted `/v1/` developer API follows once the web app has attracted users and the founder approves that phase. [Architecture](docs/ARCHITECTURE.md) · [Execution tracker](TODO.md)
 
-The home page introduces Get Invoice with an interactive sample. Select **Create an invoice** to open the freelancer flow, then continue with Google to enter and preview an invoice. The agency workspace keeps its existing Invoice Compliance name and provisioned email-code login at `/sign-in`.
+The home page introduces Get Invoice with an interactive sample. Select **Create an invoice** to open the freelancer flow, then continue with Google to enter and preview an invoice. The **Agency workspace** link opens a coming-soon page by default.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ docker build -t invoice-compliance-renderer:1 infra/invoice-renderer
 pnpm dev:local
 ```
 
-`pnpm dev:local` starts or reuses the local Supabase stack, provisions `billing@example.com`, and supplies the local configuration to Next.js. Run `pnpm dev:local you@example.com` to provision a different address locally. Open `http://localhost:3000/sign-in` and use the Mailpit link on the form to read the one-time code. Local mail stays in the test inbox. Keep the app terminal open while using it.
+`pnpm dev:local` starts or reuses the local Supabase stack, provisions `billing@example.com`, and supplies the local configuration to Next.js. Run `pnpm dev:local you@example.com` to provision a different address locally. To test agency sign-in, set `AGENCY_SIGN_IN_ENABLED=true` in `.env.local` and restart the app. Open `http://localhost:3000/sign-in` and use the Mailpit link on the form to read the one-time code. Local mail stays in the test inbox. Keep the app terminal open while using it.
 
 If you already have the local Supabase stack running, apply new migrations with `pnpm run supabase migration up --local`. Open **Invoice designer** from the workspace navigation and create an agency. Fill in the invoice number, company, client and line items. The preview compiles automatically. Save the draft and use **Version history** to download the PDF, editable LaTeX or ZIP with referenced image files. See the [API](docs/API.md) and [database](docs/DATABASE.md) contracts for configuration, permissions and limits.
 
@@ -36,7 +36,7 @@ On Windows, set `npm_config_node_linker=hoisted` if your environment disallows d
 
 1. Create or select a Clerk development application. Enable Google for sign-up and sign-in under **SSO connections**. Use Google as the freelancer app’s social provider and keep the onboarding requirements limited to the profile it supplies. Clerk supports shared Google credentials for development. [Clerk Google setup](https://clerk.com/docs/guides/configure/auth-strategies/social-connections/google)
 2. Add the matching `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` to `.env.local`. Keep `APP_ORIGIN` identical to the browser URL, including its port. Keep the secret key server-side and out of Git.
-3. Restart the local app and open `/freelancer/sign-in`. Google sign-in or registration opens `/freelancer/create` directly. Fill in the invoice details, company, client and line items, then select **Preview invoice**. Preview uses the existing Docker renderer. Agency accounts can still open `/sign-in`.
+3. Restart the local app and open `/freelancer/sign-in`. Google sign-in or registration opens `/freelancer/create` directly. Fill in the invoice details, company, client and line items, then select **Preview invoice**. Preview uses the existing Docker renderer.
 
 Open **Calculate GST, VAT or sales tax** to select a country, confirm a reference rate or enter one manually, and apply it to the current lines. After previewing the invoice, select **Prepare downloads** to get a PDF, editable LaTeX and a ZIP with any images. The local database must have the latest migrations. In Overleaf, upload the ZIP as a project and choose XeLaTeX before compiling.
 

@@ -26,7 +26,7 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   const id = "invoice-test-" + randomUUID();
   const socket = process.platform === "win32" ? "\\\\.\\pipe\\" + id : join(tmpdir(), id + ".sock");
   const child = fork(new URL("./fixtures/production-http.mjs", import.meta.url), [socket], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", AGENCY_SIGN_IN_ENABLED: "", SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "", CLERK_SECRET_KEY: "" },
   });
   const closed = once(child, "exit");
   t.after(async () => { child.kill(); await closed; });
@@ -39,7 +39,20 @@ test("production HTTP serves liveness, rejects writes and disables image optimiz
   assert.deepEqual(JSON.parse(result.body), { status: "ok" });
   assert.equal((await request(socket, "POST", "/api/health")).status, 405);
   assert.equal((await request(socket, "GET", "/_next/image?url=%2Flogo.png&w=64&q=75")).status, 404);
-  const unavailable = await request(socket, "POST", "/api/auth/code");
+  const agency = await request(socket, "GET", "/sign-in");
+  assert.equal(agency.status, 200);
+  assert.match(agency.body, /Agency workspace is coming soon/);
+  assert.doesNotMatch(agency.body, /Email me a code/);
+  for (const action of ["code", "verify"]) {
+    const closed = await request(socket, "POST", `/api/auth/${action}`);
+    assert.equal(closed.status, 403);
+    assert.match(closed.headers["cache-control"], /no-store/);
+    assert.deepEqual(JSON.parse(closed.body), {
+      error: { code: "AGENCY_SIGN_IN_CLOSED", requestId: closed.headers["x-request-id"] },
+    });
+  }
+
+  const unavailable = await request(socket, "POST", "/api/auth/sign-out");
   assert.equal(unavailable.status, 503);
   assert.match(unavailable.headers["cache-control"], /no-store/);
   assert.deepEqual(JSON.parse(unavailable.body), {

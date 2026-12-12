@@ -19,6 +19,7 @@ export default defineConfig({
     url: `${origin}/api/health`,
     env: {
       APP_ORIGIN: origin,
+      AGENCY_SIGN_IN_ENABLED: process.env.AGENCY_SIGN_IN_ENABLED ?? "true",
       SUPABASE_URL: stack.API_URL,
       SUPABASE_PUBLISHABLE_KEY: stack.PUBLISHABLE_KEY,
       INVOICE_DATABASE_URL: stack.DB_URL,

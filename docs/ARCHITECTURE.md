@@ -43,7 +43,9 @@ One Next.js App Router application uses strict TypeScript and the Node runtime. 
 
 ## Implemented authentication
 
-`/` leads to `/workspace`. The workspace checks the user against the Auth server and redirects signed-out visitors to `/sign-in`. The sign-in and sign-out controls call same-origin JSON route handlers. A Next.js proxy scoped to `/workspace` allows the Supabase SSR client to rotate session cookies and pass the updated cookies to the server render. The workspace verifies the user independently of the proxy. Auth and workspace responses bypass shared caches.
+The public home page leads to the freelancer flow. The agency workspace checks the user against the Auth server and redirects signed-out visitors to `/sign-in`. For the freelancer launch, this page shows that the agency workspace is coming soon. The server also closes agency code requests and verification by default. Private deployments can set `AGENCY_SIGN_IN_ENABLED=true` to restore the provisioned sign-in flow. Existing verified sessions and sign-out retain their behavior.
+
+The sign-in and sign-out controls call same-origin JSON route handlers. A Next.js proxy scoped to `/workspace` allows the Supabase SSR client to rotate session cookies and pass the updated cookies to the server render. The workspace verifies the user independently of the proxy. Auth and workspace responses bypass shared caches.
 
 Supabase Auth owns user IDs, unique email identities, OTPs and sessions in PostgreSQL. The pinned local CLI initializes the provider schema. `supabase/config.toml` and the versioned email template enable email-provider access for provisioned accounts, disable public signup and direct mail to Mailpit. The app holds no separate identity table. Local tests exercise `anon` and `authenticated` PostgreSQL roles and provision disposable accounts through the local admin API. The deployed app only requires the publishable API key.
 
@@ -52,6 +54,8 @@ Supabase Auth owns user IDs, unique email identities, OTPs and sessions in Postg
 | `POST /api/auth/code` | `{ email }` → `202` and `{ resendAfterSeconds: 60 }`. Provisioned addresses, unknown addresses and per-address cooldown share this response. |
 | `POST /api/auth/verify` | `{ email, code }` → `200`, `{ ok: true }` and HTTP-only session cookies. Invalid, expired and reused codes return `401 INVALID_CODE`. |
 | `POST /api/auth/sign-out` | `{}` → `200` and `{ ok: true }`. Revokes the current session’s refresh token and expires its local cookies. Safe to repeat after sign-out. |
+
+Both agency code endpoints return `403 AGENCY_SIGN_IN_CLOSED` when sign-in is closed. Neither endpoint calls the identity provider in this mode.
 
 The adapter caps JSON bodies at 2,048 bytes and matches the browser `Origin` against configured `APP_ORIGIN`. Error payloads use `error.code` and `error.requestId`, with the request ID also returned in `X-Request-Id`. Rejected origins receive `403`, malformed input receives `400`, oversized bodies receive `413`, unsupported media receives `415`, and global throttling or service unavailability returns `429` or `503`. The SDK uses host-only, same-site cookies and `Secure` with HTTPS. Operator and database credentials stay outside Next.js. Supabase owns rate limits and verification expiry.
 
@@ -87,7 +91,7 @@ The finished invoice service publishes the validated snapshot, PDF, TeX and sour
 
 ## Implemented freelancer onboarding
 
-The public home page shows an interactive synthetic invoice and links to the freelancer editor and agency sign-in. It can render without authentication or database access. A signed-out visitor who opens the freelancer editor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
+The public home page shows an interactive synthetic invoice and links to the freelancer editor and agency workspace entry. It can render without authentication or database access. A signed-out visitor who opens the freelancer editor is sent to the Clerk sign-in-or-up page. With Google enabled in the Clerk application, users can register or sign in using the same Google flow. The Clerk components use fixed redirects to `/freelancer/create` after sign-in or registration. That route and the read-only preview API verify the Clerk session server-side. The preview API checks the configured origin and renders the finished presentation through the shared generation service.
 
 Clerk owns the freelancer identity. Preview keeps input in the editor. Publication stores finished artifacts under the verified Clerk user ID. Supabase owns agency email-code sessions, memberships and draft downloads. Agency and freelancer document access use separate row-level policy contexts. [FEATURE-018 plan](plans/FEATURE-018.md)
 

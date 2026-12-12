@@ -54,9 +54,26 @@ test("the public landing page explains invoicing and opens the freelancer flow",
   await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
   await expect(page.getByRole("heading", { name: "Create your first invoice" })).toBeVisible();
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Agency sign-in" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Agency workspace" }).click();
   await expect(page).toHaveURL(/\/sign-in\/?$/);
-  await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+  if (process.env.AGENCY_SIGN_IN_ENABLED === undefined || process.env.AGENCY_SIGN_IN_ENABLED === "true") {
+    await expect(page.getByRole("heading", { name: "Sign in to your workspace" })).toBeVisible();
+    return;
+  }
+
+  await expect(page.getByRole("heading", { name: "Agency workspace is coming soon" })).toBeVisible();
+  await expect(page.getByLabel("Work email")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const signOut = await page.request.post("/api/auth/sign-out", {
+    data: {}, headers: { Origin: new URL(page.url()).origin },
+  });
+  expect(signOut.ok()).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath(`agency-coming-soon-${testInfo.project.name}.png`), scale: "css", animations: "disabled" });
+  const freelancer = page.getByRole("link", { name: "Continue to freelancer sign-in" });
+  if (isMobile) await freelancer.tap();
+  else await freelancer.press("Enter");
+  await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
+  await expect(page.getByRole("heading", { name: "Create your first invoice" })).toBeVisible();
 });
 
 test("the landing scene animates, supports pause, and respects reduced motion", async ({ page, isMobile }) => {

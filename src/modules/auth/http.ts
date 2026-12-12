@@ -3,6 +3,7 @@ import "server-only";
 import type { SetAllCookies } from "@supabase/ssr";
 import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { isAgencySignInEnabled } from "./agency-access";
 import { createAuthClient, getAuthConfig, isSessionCookie } from "./supabase";
 import { parseCode, parseEmail, resendDelaySeconds } from "./validation";
 
@@ -10,6 +11,7 @@ type Operation = "code" | "verify" | "sign-out";
 
 const errorStatuses = {
   AUTH_ROUTE_NOT_FOUND: 404,
+  AGENCY_SIGN_IN_CLOSED: 403,
   ORIGIN_FORBIDDEN: 403,
   UNSUPPORTED_MEDIA_TYPE: 415,
   BODY_TOO_LARGE: 413,
@@ -73,6 +75,7 @@ export async function handleAuth(request: NextRequest, action: string) {
 
   try {
     if (!isOperation(action)) throw new AuthRequestError("AUTH_ROUTE_NOT_FOUND");
+    if (action !== "sign-out" && !isAgencySignInEnabled()) throw new AuthRequestError("AGENCY_SIGN_IN_CLOSED");
     const config = getAuthConfig();
     if (!config) {
       unavailableReason = "configuration";

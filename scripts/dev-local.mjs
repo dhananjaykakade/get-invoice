@@ -16,7 +16,7 @@ try {
   execFileSync(process.execPath, ["--experimental-strip-types", provision, address], { stdio: "inherit" });
 
   const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
-  console.log("Sign-in: http://localhost:3000/sign-in");
+  console.log("Agency workspace: http://localhost:3000/sign-in");
   console.log(`Local inbox: ${stack.MAILPIT_URL}`);
   const server = spawn(process.execPath, [next, "dev", "--hostname", "localhost", "--port", "3000"], {
     stdio: "inherit",

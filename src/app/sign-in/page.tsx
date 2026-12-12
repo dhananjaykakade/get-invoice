@@ -1,14 +1,36 @@
 import type { Metadata } from "next";
-import { Badge } from "@radix-ui/themes";
+import Link from "next/link";
+import { FileTextIcon } from "@radix-ui/react-icons";
+import { Badge, Button } from "@radix-ui/themes";
+import { isAgencySignInEnabled } from "../../modules/auth/agency-access";
 import { Brand } from "../../modules/auth/brand";
 import { SignInForm } from "../../modules/auth/sign-in-form";
 import { getAuthConfig } from "../../modules/auth/supabase";
 import "./sign-in.css";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: { absolute: "Agency workspace | Get Invoice" } };
 export const dynamic = "force-dynamic";
 
 export default function SignIn() {
+  if (!isAgencySignInEnabled()) {
+    return (
+      <div className="sign-in-shell">
+        <header className="sign-in-header">
+          <Link href="/" className="brand"><FileTextIcon className="brand-mark" aria-hidden="true" /> Get Invoice</Link>
+        </header>
+        <main className="sign-in-layout agency-coming-soon">
+          <section className="sign-in-content">
+            <h1>Agency workspace is coming soon</h1>
+            <p className="form-intro">Freelancers can sign in now to create and download invoices.</p>
+            <Button asChild size="3" className="agency-continue">
+              <Link href="/freelancer/sign-in">Continue to freelancer sign-in</Link>
+            </Button>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   const config = getAuthConfig();
   return (
     <div className="sign-in-shell">

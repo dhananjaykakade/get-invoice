@@ -30,3 +30,5 @@ Freelancer history uses a searchable ledger with a direct PDF action and a menu 
 Payment tracking places a text status and a reversible action with the invoice number, and puts the status filter beside search. The due date stays visible on narrow layouts. The ledger confirms status only after the server records the change. [FEATURE-021 plan](plans/FEATURE-021.md)
 
 The reminder action opens a review dialog showing the recipient, subject and message. Sending requires a separate confirmation. Show loading and delivery feedback near that action, and restore focus to the row when the dialog closes. [FEATURE-022 plan](plans/FEATURE-022.md)
+
+The closed agency entry uses a single heading to announce availability and one action to continue to freelancer sign-in. Keep workspace entry labels consistent and reuse the existing sign-in layout and primary button. [FEATURE-023 plan](plans/FEATURE-023.md)

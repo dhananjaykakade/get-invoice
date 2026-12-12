@@ -29,7 +29,7 @@ test("signed-out freelancer navigation keeps the agency sign-in separate", async
   await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
   await expect(page.getByRole("heading", { name: "Create your first invoice" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Create invoice", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Sign in to an agency workspace" })).toHaveAttribute("href", "/sign-in");
+  await expect(page.getByRole("link", { name: "Agency workspace" })).toHaveAttribute("href", "/sign-in");
   await page.goto("/freelancer/history");
   await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
   await expect(page.getByRole("table", { name: "Invoice history results" })).toHaveCount(0);
