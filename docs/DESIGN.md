@@ -27,6 +27,8 @@ The freelancer worksheet keeps saved contact actions with company and client det
 
 Freelancer history uses a searchable ledger with a direct PDF action and a menu for editable source formats. Narrow layouts keep the invoice, client, dates, total and actions together without horizontal scrolling. [FEATURE-020 plan](plans/FEATURE-020.md)
 
+If history fails to load, show a readable error and one **Try again** action. Use the dark error text token on the red callout and the shared teal for the recovery button. [FEATURE-024 plan](plans/FEATURE-024.md)
+
 Payment tracking places a text status and a reversible action with the invoice number, and puts the status filter beside search. The due date stays visible on narrow layouts. The ledger confirms status only after the server records the change. [FEATURE-021 plan](plans/FEATURE-021.md)
 
 The reminder action opens a review dialog showing the recipient, subject and message. Sending requires a separate confirmation. Show loading and delivery feedback near that action, and restore focus to the row when the dialog closes. [FEATURE-022 plan](plans/FEATURE-022.md)

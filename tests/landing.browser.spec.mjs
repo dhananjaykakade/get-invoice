@@ -64,10 +64,21 @@ test("the public landing page explains invoicing and opens the freelancer flow",
   await expect(page.getByRole("heading", { name: "Agency workspace is coming soon" })).toBeVisible();
   await expect(page.getByLabel("Work email")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const origin = new URL(page.url()).origin;
+  const email = "agency-smoke@example.test";
+  for (const [action, data] of [["code", { email }], ["verify", { email, code: "123456" }]]) {
+    const response = await page.request.post(`/api/auth/${action}`, { data, headers: { Origin: origin } });
+    expect(response.status()).toBe(403);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+    expect((await response.json()).error.code).toBe("AGENCY_SIGN_IN_CLOSED");
+  }
   const signOut = await page.request.post("/api/auth/sign-out", {
-    data: {}, headers: { Origin: new URL(page.url()).origin },
+    data: {}, headers: { Origin: origin },
   });
   expect(signOut.ok()).toBe(true);
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/sign-in\/?$/);
   await page.screenshot({ path: testInfo.outputPath(`agency-coming-soon-${testInfo.project.name}.png`), scale: "css", animations: "disabled" });
   const freelancer = page.getByRole("link", { name: "Continue to freelancer sign-in" });
   if (isMobile) await freelancer.tap();

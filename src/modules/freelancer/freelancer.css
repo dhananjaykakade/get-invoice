@@ -22,6 +22,8 @@
 .freelancer-auth-loading .skeleton { min-height: var(--control-height); }
 .freelancer-secondary { display: inline-flex; align-items: center; min-height: var(--control-height); color: var(--accent); }
 .freelancer-retry { margin-top: var(--space-5); }
+.freelancer-retry:not(:disabled) { background: var(--accent); }
+.freelancer-retry:not(:disabled):hover { background: var(--accent-hover); }
 .freelancer-editor { max-width: 1240px; }
 .freelancer-editor-heading { display: flex; justify-content: space-between; align-items: start; gap: var(--space-4); margin-bottom: var(--space-5); }
 .freelancer-editor-heading h1 { overflow-wrap: break-word; min-width: 0; }
@@ -33,7 +35,7 @@
 .freelancer-workspace-nav a:hover { color: var(--accent); }
 .freelancer-workspace-nav .rt-Button { margin-inline-start: auto; border-radius: var(--radius); }
 .freelancer-history { max-width: 1120px; }
-.freelancer-history-error { margin-top: var(--space-5); }
+.freelancer-history-error { margin-top: var(--space-5); color: var(--red-12); }
 .freelancer-history-ledger, .freelancer-history-empty { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .freelancer-history-empty { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-6); }
 .freelancer-history-empty h2 { font-size: 1.25rem; }

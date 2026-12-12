@@ -315,7 +315,12 @@ test.describe("Clerk development flow", () => {
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("CGSTUSD 27.00");
       await expect(page.getByRole("region", { name: "Invoice totals" })).toContainText("SGSTUSD 27.00");
       await page.getByText("Branding and authorization", { exact: true }).click();
-      await page.getByLabel("Company logo").setInputFiles({
+      const logo = page.getByLabel("Company logo");
+      await logo.setInputFiles({ name: "oversized.png", mimeType: "image/png", buffer: Buffer.alloc(240_001) });
+      await expect(editorAlert).toContainText("Choose a PNG or JPEG image under 240 KB.");
+      await logo.setInputFiles({ name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("sample") });
+      await expect(editorAlert).toContainText("The file does not match its image type.");
+      await logo.setInputFiles({
         name: "mark.png", mimeType: "image/png",
         buffer: Buffer.from(tinyPng, "base64"),
       });
@@ -325,6 +330,12 @@ test.describe("Clerk development flow", () => {
       await preview.click();
       const submitted = (await previewRequest).postDataJSON().invoice;
       expect(submitted).toMatchObject({ company: { email: "", address: "" }, client: { email: "", address: "" }, period: "", purchaseOrder: "", terms: "" });
+      const overLimit = await page.request.post(previewUrl, {
+        headers: { Origin: baseURL },
+        data: { invoice: { ...submitted, notes: "a".repeat(1_080_001) } },
+      });
+      expect(overLimit.status()).toBe(413);
+      expect((await overLimit.json()).error.code).toBe("BODY_TOO_LARGE");
       await expect(editorAlert).toContainText("The preview is temporarily unavailable");
       await expect(page.getByLabel("Invoice number")).toHaveValue(exampleInvoice.number);
       await preview.click();
@@ -524,22 +535,23 @@ test.describe("Clerk development flow", () => {
         expect(readFileSync(path).equals(readFileSync(files[format]))).toBe(true);
       }
 
-      if (!isMobile) {
-        const db = new pg.Client({ connectionString: getLocalSupabase().DB_URL, connectionTimeoutMillis: 3_000 });
-        await db.connect();
-        try {
-          await db.query("begin; set local idle_in_transaction_session_timeout = '20s'; lock table invoice_workbench.freelancer_invoice_documents in access exclusive mode");
-          await page.goto("/freelancer/history", { waitUntil: "commit" });
-          await expect(page.getByRole("status", { name: "Loading invoice history" })).toBeVisible();
-          await page.screenshot({ path: testInfo.outputPath("invoice-history-loading-desktop.png"), scale: "css" });
-          await expect(page.getByRole("main").getByRole("alert")).toContainText("Invoice history could not load", { timeout: 12_000 });
-          await page.screenshot({ path: testInfo.outputPath("invoice-history-error-desktop.png"), scale: "css" });
-        } finally {
-          await db.query("rollback").finally(() => db.end());
-        }
-        await page.getByRole("button", { name: "Try again" }).click();
-        await expect(saved.getByRole("row").filter({ hasText: exampleInvoice.number })).toHaveCount(2);
+      const retryHistory = page.getByRole("button", { name: "Try again" });
+      const db = new pg.Client({ connectionString: getLocalSupabase().DB_URL, connectionTimeoutMillis: 3_000 });
+      await db.connect();
+      try {
+        await db.query("begin; set local idle_in_transaction_session_timeout = '20s'; lock table invoice_workbench.freelancer_invoice_documents in access exclusive mode");
+        await page.goto("/freelancer/history", { waitUntil: "commit" });
+        await expect(page.getByRole("status", { name: "Loading invoice history" })).toBeVisible();
+        await page.screenshot({ path: testInfo.outputPath(`invoice-history-loading-${testInfo.project.name}.png`), scale: "css" });
+        await expect(page.getByRole("main").getByRole("alert")).toContainText("Invoice history could not load", { timeout: 12_000 });
+        await expect(retryHistory).toHaveCSS("background-color", "rgb(21, 84, 72)");
+        await page.screenshot({ path: testInfo.outputPath(`invoice-history-error-${testInfo.project.name}.png`), scale: "css" });
+      } finally {
+        await db.query("rollback").finally(() => db.end());
       }
+      if (isMobile) await retryHistory.tap();
+      else await retryHistory.press("Enter");
+      await expect(saved.getByRole("row").filter({ hasText: exampleInvoice.number })).toHaveCount(2);
       await page.getByRole("button", { name: "Sign out" }).click();
       await expect(page).toHaveURL(/\/freelancer\/sign-in\/?$/);
       expect((await page.request.post(previewUrl, { headers: { Origin: baseURL }, data: { invoice: exampleInvoice } })).status()).toBe(401);
